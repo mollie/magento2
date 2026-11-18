@@ -238,7 +238,7 @@ class Payments
         }
 
         $payment = $mollieApi->payments->get($transactionId);
-        if ($payment->status == 'paid') {
+        if (in_array($payment->status, [PaymentStatus::PAID, PaymentStatus::AUTHORIZED], true)) {
             throw new PaymentAborted(__('This order already has been paid.'));
         }
 
