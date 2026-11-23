@@ -20,7 +20,7 @@ class DownloadTest extends BackendControllerTestCase
     private const DOWNLOAD_URI = 'backend/mollie/log/download';
     private const LOGIN_ACTION = 'adminhtml_auth_login';
 
-    private DebugBundleGeneratorFake $generator;
+    private ?DebugBundleGeneratorFake $generator = null;
 
     protected function setUp(): void
     {
