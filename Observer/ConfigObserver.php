@@ -20,6 +20,7 @@ use Mollie\Payment\Model\Methods\Directdebit;
 use Mollie\Payment\Model\Methods\Expresscomponents;
 use Mollie\Payment\Model\Methods\GooglePay;
 use Mollie\Payment\Model\Methods\Pointofsale;
+use Mollie\Payment\Model\Methods\Vipps;
 use Mollie\Payment\Service\Mollie\MollieApiClient;
 
 /**
@@ -100,7 +101,13 @@ class ConfigObserver implements ObserverInterface
         }
 
         $disabledMethods = [];
-        $doNotCheckMethods = [Pointofsale::CODE, Directdebit::CODE, GooglePay::CODE, Expresscomponents::CODE];
+        $doNotCheckMethods = [
+            Pointofsale::CODE,
+            Directdebit::CODE,
+            GooglePay::CODE,
+            Expresscomponents::CODE,
+            Vipps::CODE,
+        ];
         foreach ($activeMethods as $method) {
             $code = $method['code'];
             if (!in_array('mollie_methods_' . $code, $doNotCheckMethods) && !isset($methods[$code])) {
