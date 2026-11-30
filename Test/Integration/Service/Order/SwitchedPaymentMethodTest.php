@@ -47,6 +47,7 @@ class SwitchedPaymentMethodTest extends IntegrationTestCase
         return [
             'same method' => ['mollie_methods_banktransfer', 'banktransfer'],
             'google pay is processed as credit card' => ['mollie_methods_googlepay', 'creditcard'],
+            'vipps collecting is processed as credit card' => ['mollie_methods_vipps', 'creditcard'],
             'klarna pay later is reported as klarna' => ['mollie_methods_klarnapaylater', 'klarna'],
             'klarna pay now is reported as klarna' => ['mollie_methods_klarnapaynow', 'klarna'],
             'klarna slice it is reported as klarna' => ['mollie_methods_klarnasliceit', 'klarna'],
