@@ -14,7 +14,8 @@
 set -e
 
 COMPOSE_FILE="${1:-.github/workflows/templates/docker-compose.yml}"
-MAX_STARTS=3
+MAX_STARTS=4
+RESTART_BACKOFF_SECONDS=30
 MAX_ATTEMPTS=30
 RETRY_INTERVAL=2
 
@@ -99,7 +100,7 @@ for start in $(seq 1 $MAX_STARTS); do
 
   if [ "$start" -lt "$MAX_STARTS" ]; then
     echo "::warning::No tunnel URL on start $start/$MAX_STARTS, recreating the tunnel container" >&2
-    sleep $((start * 5))
+    sleep $((start * RESTART_BACKOFF_SECONDS))
     recreate_tunnel
   fi
 done
