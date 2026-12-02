@@ -56,11 +56,11 @@ class MollieLogger
 
         if (is_array($data) || is_object($data)) {
             $data = $this->removePrivacyData->execute($data);
-            $this->write($level, $type . ': ' . json_encode($data));
+            $this->getLogger()->addRecord($level, $this->withRun($type . ': ' . json_encode($data)));
             return;
         }
 
-        $this->write($level, $type . ': ' . $data);
+        $this->getLogger()->addRecord($level, $this->withRun($type . ': ' . $data));
     }
 
     /**
@@ -76,22 +76,19 @@ class MollieLogger
 
         if (is_array($data) || is_object($data)) {
             $data = $this->removePrivacyData->execute($data);
-            $this->write($level, $type . ': ' . json_encode($data));
+            $this->getLogger()->addRecord($level, $this->withRun($type . ': ' . json_encode($data)));
             return;
         }
 
-        $this->write($level, $type . ': ' . $data);
+        $this->getLogger()->addRecord($level, $this->withRun($type . ': ' . $data));
     }
 
-    /**
-     * @param int|Level $level
-     */
-    private function write($level, string $message): void
+    private function withRun(string $message): string
     {
         if ($this->currentRun->id() !== null) {
             $this->currentRun->addLogLine($this->scrubMessage->execute($message));
         }
 
-        $this->getLogger()->addRecord($level, $this->currentRun->logPrefix() . $message);
+        return $this->currentRun->logPrefix() . $message;
     }
 }
