@@ -169,6 +169,48 @@
         </constraint>
     </table>
 
+    <table name="mollie_order_event" engine="innodb" resource="default" comment="Mollie payment flow events per order">
+        <column name="entity_id" xsi:type="int" identity="true" nullable="false" unsigned="true" comment="Entity ID"/>
+        <column name="order_id" xsi:type="int" padding="10" nullable="false" unsigned="true" comment="Order ID"/>
+        <column name="type" xsi:type="varchar" length="32" nullable="false" comment="Event type"/>
+        <column name="repeat_key" xsi:type="varchar" length="48" nullable="true" comment="Identical events of an order share this key and one row; null never collapses"/>
+        <column name="repeat_count" xsi:type="int" nullable="false" unsigned="true" default="1" comment="Number of times this event occurred"/>
+        <column name="run_id" xsi:type="varchar" length="12" nullable="true" comment="ID of the run, also prefixed to its lines in mollie.log"/>
+        <column name="origin" xsi:type="varchar" length="255" nullable="true" comment="Request path without query string, or the CLI command"/>
+        <column name="process_id" xsi:type="int" nullable="true" unsigned="true" comment="Process ID"/>
+        <column name="context" xsi:type="text" nullable="true" comment="Non-personal context as JSON"/>
+        <column name="transaction_level" xsi:type="smallint" nullable="false" unsigned="true" default="0" comment="Transaction level of the order connection when the event was written"/>
+        <column name="created_at" xsi:type="datetime" nullable="false" comment="First moment of the event in UTC"/>
+        <column name="microseconds" xsi:type="int" nullable="false" unsigned="true" default="0" comment="Microseconds part of the first moment of the event"/>
+        <column name="last_seen_at" xsi:type="datetime" nullable="true" comment="Last moment of a repeated event in UTC"/>
+
+        <constraint referenceId="PRIMARY" xsi:type="primary">
+            <column name="entity_id"/>
+        </constraint>
+
+        <constraint referenceId="MOLLIE_ORDER_EVENT_ORDER_ID_TYPE_REPEAT_KEY" xsi:type="unique">
+            <column name="order_id"/>
+            <column name="type"/>
+            <column name="repeat_key"/>
+        </constraint>
+    </table>
+
+    <table name="mollie_order_event_error" engine="innodb" resource="default" comment="Technical details of failed Mollie payment flow steps, capped in size and count">
+        <column name="entity_id" xsi:type="int" identity="true" nullable="false" unsigned="true" comment="Entity ID"/>
+        <column name="order_id" xsi:type="int" padding="10" nullable="false" unsigned="true" comment="Order ID, 0 for the limit reached marker"/>
+        <column name="run_id" xsi:type="varchar" length="12" nullable="true" comment="ID of the run that failed"/>
+        <column name="details" xsi:type="text" nullable="true" comment="Exception, frames and log lines as JSON, at most 16 KB"/>
+        <column name="created_at" xsi:type="datetime" nullable="false" comment="Moment of the failure in UTC"/>
+
+        <constraint referenceId="PRIMARY" xsi:type="primary">
+            <column name="entity_id"/>
+        </constraint>
+
+        <index referenceId="MOLLIE_ORDER_EVENT_ERROR_ORDER_ID" indexType="btree">
+            <column name="order_id"/>
+        </index>
+    </table>
+
     <table name="quote">
         <column name="mollie_payment_fee" xsi:type="decimal" scale="4" precision="12" nullable="true" comment="Mollie Payment Fee" default="0.0000" />
         <column name="mollie_payment_fee_tax" xsi:type="decimal" scale="4" precision="12" nullable="true" comment="Mollie Payment Fee" default="0.0000" />

@@ -17,6 +17,9 @@ use Mollie\Payment\Model\Client\ProcessTransactionResponseFactory;
 use Mollie\Payment\Service\Mollie\MollieApiClient;
 use Mollie\Payment\Service\Mollie\Order\GetTransactionId;
 use Mollie\Payment\Service\Mollie\Order\ResolvePaymentId;
+use Mollie\Payment\Service\OrderEvent\OrderEventType;
+use Mollie\Payment\Service\OrderEvent\RecordOrderEvent;
+use Throwable;
 
 class ProcessTransaction
 {
@@ -26,12 +29,45 @@ class ProcessTransaction
         private MollieApiClient $mollieApiClient,
         private MollieHelper $mollieHelper,
         private GetTransactionId $getTransactionId,
-        private ResolvePaymentId $resolvePaymentId
+        private ResolvePaymentId $resolvePaymentId,
+        private RecordOrderEvent $recordOrderEvent,
     ) {}
 
     public function execute(
         OrderInterface $magentoOrder,
         string $type = 'webhook',
+    ): ProcessTransactionResponse {
+        return $this->recordOrderEvent->duringRun(fn () => $this->recordedProcess($magentoOrder, $type));
+    }
+
+    private function recordedProcess(OrderInterface $magentoOrder, string $type): ProcessTransactionResponse
+    {
+        $orderId = (int) $magentoOrder->getEntityId();
+        $this->recordOrderEvent->execute($orderId, OrderEventType::ProcessingStarted, [
+            'transaction_id' => $magentoOrder->getMollieTransactionId(),
+            'type' => $type,
+        ]);
+
+        try {
+            $response = $this->processTransaction($magentoOrder, $type);
+        } catch (Throwable $throwable) {
+            $this->recordOrderEvent->failed($orderId, OrderEventType::ProcessingFailed, $throwable, ['type' => $type]);
+
+            throw $throwable;
+        }
+
+        $this->recordOrderEvent->execute($orderId, OrderEventType::ProcessingFinished, [
+            'type' => $type,
+            'mollie_status' => $response->getStatus(),
+            'is_successful' => $response->isSuccess(),
+        ]);
+
+        return $response;
+    }
+
+    private function processTransaction(
+        OrderInterface $magentoOrder,
+        string $type,
     ): ProcessTransactionResponse {
         $mollieApi = $this->mollieApiClient->loadByStore((int) $magentoOrder->getStoreId());
         $transactionId = $this->getTransactionId->forOrder($magentoOrder);

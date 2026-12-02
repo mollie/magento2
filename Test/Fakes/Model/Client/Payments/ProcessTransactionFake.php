@@ -18,6 +18,7 @@ use Mollie\Payment\Model\Client\ProcessTransactionResponseFactory;
 use Mollie\Payment\Service\Mollie\MollieApiClient;
 use Mollie\Payment\Service\Mollie\Order\GetTransactionId;
 use Mollie\Payment\Service\Mollie\Order\ResolvePaymentId;
+use Mollie\Payment\Service\OrderEvent\RecordOrderEvent;
 
 class ProcessTransactionFake extends ProcessTransaction
 {
@@ -34,6 +35,7 @@ class ProcessTransactionFake extends ProcessTransaction
         MollieHelper $mollieHelper,
         GetTransactionId $getTransactionId,
         ResolvePaymentId $resolvePaymentId,
+        RecordOrderEvent $recordOrderEvent,
     ) {
         parent::__construct(
             $processTransactionResponseFactory,
@@ -42,6 +44,7 @@ class ProcessTransactionFake extends ProcessTransaction
             $mollieHelper,
             $getTransactionId,
             $resolvePaymentId,
+            $recordOrderEvent,
         );
 
         $this->processTransactionResponseFactory = $processTransactionResponseFactory;

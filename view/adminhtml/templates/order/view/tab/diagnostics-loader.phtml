@@ -1,0 +1,21 @@
+<?php
+/*
+ * Copyright Magmodules.eu. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+
+use Magento\Framework\Escaper;
+
+/**
+ * @var Escaper $escaper
+ */
+?>
+<script type="text/x-magento-init">
+    {
+        "*": {
+            "Mollie_Payment/js/order/diagnostics-tab-loader": {
+                "tabPath": "<?= $escaper->escapeJs('/mollie/order/diagnostics/') ?>"
+            }
+        }
+    }
+</script>

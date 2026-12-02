@@ -64,6 +64,46 @@ Het debug-pakket bundelt het logbestand samen met geredigeerde configuratie- en 
 
 De download is een `.tar.gz`-archief. Gevoelige waarden (API-sleutels, versleutelingssleutel, wachtwoorden) worden automatisch geredigeerd. Zie [Debuginformatie delen](SHARING_DEBUG_INFORMATION.md) voor stappen met schermafbeeldingen en hoe je het bestand privé deelt.
 
+### De betaalflow van een bestelling volgen
+
+De extensie legt voor elke bestelling de stappen van de Mollie-betaalflow vast: het aanmaken van de betaling bij Mollie, de redirect, de terugkeer van de klant, ontvangen webhooks, wachtrijberichten, het resultaat van de verwerking, betaalde facturen en annuleringen. Als een stap mislukt, wordt ook vastgelegd wat er misging.
+
+1. Ga naar **Sales → Orders** en open een bestelling die met een Mollie-betaalmethode is betaald
+2. Open het tabblad **Mollie Diagnostics**, onder **Transactions**
+
+Het tabblad begint met een conclusie van één regel, bijvoorbeeld "Paid at Mollie and invoiced in Magento.", gevolgd door een samenvatting van de bestelling.
+
+Klik op **Check status at Mollie now** om de betaling bij Mollie op te halen en te vergelijken met de bestelling. Als die twee niet overeenkomen, vertelt het resultaat wat je kunt doen. Dit leest alleen de betaling. De bestelling wordt niet gewijzigd.
+
+**Key steps** toont de stappen die elke betaling doorloopt en geeft per stap aan of die is vastgelegd. Een ontbrekende **Webhook received from Mollie** is de meest voorkomende reden dat een betaalde bestelling in afwachting blijft. "Not recorded" hoeft niet te betekenen dat de stap is mislukt: de klant keert niet altijd terug naar de winkel, en stappen van voordat het vastleggen aan stond ontbreken.
+
+Daaronder toont de tijdlijn elke vastgelegde stap in de tijdzone van je beheeromgeving. Een stap die opnieuw gebeurt met dezelfde uitkomst, zoals de cronjob die een onbetaalde bestelling opnieuw controleert, blijft op één regel staan met een teller, bijvoorbeeld "×37, last at ...".
+
+#### Als een stap mislukt
+
+Een mislukte stap is gemarkeerd met **Failed:** en legt in gewone taal uit wat er misging en wat je kunt doen, bijvoorbeeld "Mollie rejected the API key for this store." Als Mollie een foutmelding teruggaf, toont het tabblad die.
+
+Beheerders met de permissie **Technical Details of Failed Steps** kunnen onder de mislukte stap **Show technical details for this step** openen. Daar staan het type fout, de foutmelding, waar in de code het gebeurde, en de laatste regels die de extensie tijdens die stap naar `mollie.log` schreef.
+
+#### Een stap terugvinden in mollie.log
+
+Elke stap krijgt een korte run-ID. Zolang het vastleggen aan staat, begint elke regel die de extensie tijdens een stap naar `var/log/mollie.log` schrijft met die ID, bijvoorbeeld `[run:ab12cd34]`. De run-ID van elke stap staat onder **Technical details** onderaan het tabblad. Zoek in het logboek naar `run:ab12cd34` om alles te zien wat voor die stap is gelogd.
+
+**Belangrijk:** Dit voorvoegsel verandert het formaat van de regels in `mollie.log`. Pas logparsers of meldingen aan die op het begin van het bericht matchen. Regels die buiten een betaalstap worden geschreven, hebben geen voorvoegsel.
+
+#### Wat wordt opgeslagen, en hoe lang
+
+Het vastleggen regel je met **Stores → Configuration → Mollie → Developer Settings → Advanced → Record payment flow per order**, standaard ingeschakeld. **Debug requests** bepaalt alleen wat er naar `mollie.log` wordt geschreven. Als het vastleggen uit staat, toont het tabblad nog wel de conclusie, de samenvatting en de live statuscontrole.
+
+- Er worden geen klantgegevens opgeslagen: alleen Mollie-kenmerken, statussen, bedragen, het pad van het verzoek of het commando, en fouttypes. Uit foutmeldingen en logregels worden e-mailadressen, de inhoud van verzoeken, querystrings en tokens verwijderd.
+- Stappen van een bestelling die is betaald en volledig gefactureerd worden na 3 dagen verwijderd. Alle andere stappen worden na 30 dagen verwijderd.
+- Technische details worden alleen opgeslagen voor mislukte stappen: maximaal 16 KB per stuk, de laatste 3 per bestelling, 2.000 voor de hele winkel, en ze worden na 7 dagen verwijderd. Als het maximum voor de winkel is bereikt, worden er geen nieuwe details opgeslagen tot oudere zijn verwijderd.
+- De logregels in de technische details zijn de laatste 30 regels van die stap. Ze zijn alleen beschikbaar als **Debug requests** aan staat.
+- Een fout die optreedt voordat er een bestelling bestaat, bijvoorbeeld als het plaatsen van de bestelling mislukt in een express checkout, kan niet op het tabblad verschijnen. Gebruik daarvoor `mollie.log`.
+- Het vastleggen wordt nooit onderdeel van de databasetransactie van de bestelling. Buiten een transactie worden stappen via de eigen databaseverbinding van de winkel opgeslagen. Binnen een transactie, bijvoorbeeld tijdens het verwerken van een betaalupdate, gaat dat via een kortstondige extra verbinding: die wordt één keer per betaalupdate of betaalstart geopend en weer gesloten zodra die klaar is.
+
+**Tip:** Je beheerdersrol heeft de permissie **Sales → Mollie Order Diagnostics** nodig om het tabblad te zien.
+
 ## Veelvoorkomende problemen
 
 ### Betaalmethoden verschijnen niet bij de checkout

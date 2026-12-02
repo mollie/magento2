@@ -66,5 +66,9 @@
     </event>
     <event name="order_cancel_after">
         <observer name="mollie_release_authorization" instance="Mollie\Payment\Observer\OrderCancelAfter\ReleaseAuthorization" />
+        <observer name="mollie_record_order_canceled_event" instance="Mollie\Payment\Observer\OrderCancelAfter\RecordOrderCanceledEvent" />
+    </event>
+    <event name="sales_order_invoice_pay">
+        <observer name="mollie_record_invoice_paid_event" instance="Mollie\Payment\Observer\SalesOrderInvoicePay\RecordInvoicePaidEvent" />
     </event>
 </config>

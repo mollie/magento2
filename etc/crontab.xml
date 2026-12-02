@@ -17,5 +17,8 @@
         <job instance="Mollie\Payment\Cron\CancelExpiredPaymentLinkOrders" method="execute" name="mollie_cancel_expired_payment_link_orders">
             <schedule>15 * * * *</schedule>
         </job>
+        <job instance="Mollie\Payment\Cron\RemoveOldOrderEvents" method="execute" name="mollie_remove_old_order_events">
+            <schedule>35 3 * * *</schedule>
+        </job>
     </group>
 </config>

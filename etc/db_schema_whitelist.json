@@ -188,5 +188,41 @@
             "MOLLIE_SAVED_CARD_CONSENT_ORDER_ID_SALES_ORDER_ENTITY_ID": true,
             "PRIMARY": true
         }
+    },
+    "mollie_order_event": {
+        "column": {
+            "entity_id": true,
+            "order_id": true,
+            "type": true,
+            "repeat_key": true,
+            "repeat_count": true,
+            "run_id": true,
+            "origin": true,
+            "process_id": true,
+            "context": true,
+            "created_at": true,
+            "microseconds": true,
+            "last_seen_at": true,
+            "transaction_level": true
+        },
+        "constraint": {
+            "PRIMARY": true,
+            "MOLLIE_ORDER_EVENT_ORDER_ID_TYPE_REPEAT_KEY": true
+        }
+    },
+    "mollie_order_event_error": {
+        "column": {
+            "entity_id": true,
+            "order_id": true,
+            "run_id": true,
+            "details": true,
+            "created_at": true
+        },
+        "index": {
+            "MOLLIE_ORDER_EVENT_ERROR_ORDER_ID": true
+        },
+        "constraint": {
+            "PRIMARY": true
+        }
     }
 }

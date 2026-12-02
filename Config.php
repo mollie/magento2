@@ -24,6 +24,7 @@ class Config
     public const GENERAL_APIKEY_TEST = 'payment/mollie_general/apikey_test';
     public const GENERAL_AUTOMATICALLY_SEND_SECOND_CHANCE_EMAILS = 'payment/mollie_general/automatically_send_second_chance_emails';
     public const GENERAL_DEBUG = 'payment/mollie_general/debug';
+    public const GENERAL_RECORD_PAYMENT_FLOW = 'payment/mollie_general/record_payment_flow';
     public const GENERAL_CANCEL_FAILED_ORDERS = 'payment/mollie_general/cancel_failed_orders';
     public const GENERAL_CUSTOM_REDIRECT_URL = 'payment/mollie_general/custom_redirect_url';
     public const GENERAL_CUSTOM_WEBHOOK_URL = 'payment/mollie_general/custom_webhook_url';
@@ -224,6 +225,11 @@ class Config
     public function isDebugMode(?int $storeId = null): bool
     {
         return $this->isSetFlag(static::GENERAL_DEBUG, $storeId);
+    }
+
+    public function isPaymentFlowRecorded(): bool
+    {
+        return $this->isSetFlag(static::GENERAL_RECORD_PAYMENT_FLOW, null);
     }
 
     public function captureMode(string $method, ?int $storeId = null): ?string

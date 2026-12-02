@@ -28,6 +28,8 @@ use Mollie\Payment\Service\Mollie\TransactionDescription;
 use Mollie\Payment\Service\Order\BuildTransaction;
 use Mollie\Payment\Service\Order\MethodCode;
 use Mollie\Payment\Service\Order\Transaction;
+use Mollie\Payment\Service\OrderEvent\OrderEventType;
+use Mollie\Payment\Service\OrderEvent\RecordOrderEvent;
 use Mollie\Payment\Service\PaymentToken\PaymentTokenForOrder;
 
 class Payments
@@ -47,7 +49,8 @@ class Payments
         private LinkTransactionToOrder $linkTransactionToOrder,
         private ProcessTransaction $processTransaction,
         private MethodCode $methodCode,
-        private BuildPaymentRequest $buildPaymentRequest
+        private BuildPaymentRequest $buildPaymentRequest,
+        private RecordOrderEvent $recordOrderEvent,
     ) {}
 
     /**
@@ -57,6 +60,11 @@ class Payments
      * @return string
      */
     public function startTransaction(OrderInterface $order, MollieApiClient $mollieApi): ?string
+    {
+        return $this->recordOrderEvent->duringRun(fn () => $this->startRecordedTransaction($order, $mollieApi));
+    }
+
+    private function startRecordedTransaction(OrderInterface $order, MollieApiClient $mollieApi): ?string
     {
         $storeId = storeId($order->getStoreId());
         $orderId = $order->getEntityId();
@@ -105,6 +113,7 @@ class Payments
         $this->mollieHelper->addTolog('request', $paymentData);
 
         $payment = $this->createPayment($order, $mollieApi, $paymentData);
+        $this->recordTransactionStarted($order, $payment);
 
         $this->processResponse($order, $payment);
 
@@ -125,6 +134,17 @@ class Payments
 
             throw $exception;
         }
+    }
+
+    private function recordTransactionStarted(OrderInterface $order, MolliePayment $payment): void
+    {
+        $this->recordOrderEvent->execute((int) $order->getEntityId(), OrderEventType::TransactionStarted, [
+            'transaction_id' => $payment->id,
+            'method' => $payment->method,
+            'mollie_status' => $payment->status,
+            'amount' => $payment->amount->value ?? null,
+            'currency' => $payment->amount->currency ?? null,
+        ]);
     }
 
     private function logFailedPaymentCreation(

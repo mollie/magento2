@@ -499,6 +499,13 @@
                     <config_path>payment/mollie_general/tracking_cookies</config_path>
                     <comment><![CDATA[Cookies captured at checkout submission. The raw cookie value is forwarded as-is under the given alias as a query parameter on the Mollie redirect URL, and persisted on the success page so JavaScript on that page can read it.]]></comment>
                 </field>
+                <field id="record_payment_flow" translate="label comment" type="select" sortOrder="55" showInDefault="1"
+                       showInWebsite="0" showInStore="0" canRestore="1">
+                    <label>Record payment flow per order</label>
+                    <source_model>Magento\Config\Model\Config\Source\Yesno</source_model>
+                    <config_path>payment/mollie_general/record_payment_flow</config_path>
+                    <comment>Records the steps of every Mollie payment, and technical details of steps that fail, so the Mollie Diagnostics tab of an order can show what happened. No customer data is stored.</comment>
+                </field>
                 <field id="download_debug_information" translate="label comment" type="button" sortOrder="60" showInDefault="1" showInWebsite="0" showInStore="0">
                     <label>Download debug information</label>
                     <frontend_model>Mollie\Payment\Block\Adminhtml\System\Config\Button\DebugInformation</frontend_model>

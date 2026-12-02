@@ -24,6 +24,8 @@ use Mollie\Payment\Helper\General as MollieHelper;
 use Mollie\Payment\Model\Mollie as MollieModel;
 use Mollie\Payment\Service\Magento\GetOrderIdsByTransactionId;
 use Mollie\Payment\Service\Mollie\ProcessTransaction;
+use Mollie\Payment\Service\OrderEvent\OrderEventType;
+use Mollie\Payment\Service\OrderEvent\RecordOrderEvent;
 use Mollie\Payment\Service\OrderLockService;
 
 class Webhook extends Action implements HttpGetActionInterface, HttpPostActionInterface
@@ -43,6 +45,7 @@ class Webhook extends Action implements HttpGetActionInterface, HttpPostActionIn
         private OrderLockService $orderLockService,
         private ProcessTransaction $processTransaction,
         private GetOrderIdsByTransactionId $getOrderIdsByTransactionId,
+        private RecordOrderEvent $recordOrderEvent,
     ) {
         $this->resultFactory = $context->getResultFactory();
         parent::__construct($context);
@@ -68,7 +71,7 @@ class Webhook extends Action implements HttpGetActionInterface, HttpPostActionIn
                 return $this->getErrorResponse(200, 'No orders found');
             }
 
-            $this->processOrders($orders);
+            $this->recordOrderEvent->duringRun(fn () => $this->processOrders($orders));
 
             return $this->getOkResponse();
         } catch (Exception $e) {
@@ -86,7 +89,13 @@ class Webhook extends Action implements HttpGetActionInterface, HttpPostActionIn
             // If this returns true, it means that the order is just created but did go straight to "paid".
             // That can happen for Apple Pay and Credit Card. In that case, Mollie immediately sends a webhook,
             // but we are not ready to process it yet.
-            if ($this->orderLockService->isLocked($order)) {
+            $isLocked = $this->orderLockService->isLocked($order);
+            $this->recordOrderEvent->execute((int) $order->getEntityId(), OrderEventType::WebhookReceived, [
+                'transaction_id' => $transactionId,
+                'is_order_locked' => $isLocked,
+            ]);
+
+            if ($isLocked) {
                 // @phpcs:ignore Magento2.Exceptions.DirectThrow.FoundDirectThrow
                 throw new Exception('Order is locked, skipping webhook', 425);
             }
