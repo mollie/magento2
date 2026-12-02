@@ -11,6 +11,8 @@ namespace Mollie\Payment\Logger;
 use Monolog\Handler\StreamHandler;
 use Monolog\Level;
 use Monolog\Logger;
+use Mollie\Payment\Service\OrderEvent\CurrentRun;
+use Mollie\Payment\Service\OrderEvent\ScrubMessage;
 
 /**
  * Class MollieLogger
@@ -25,6 +27,8 @@ class MollieLogger
         private readonly Logger $logger,
         private readonly StreamHandler $handler,
         private readonly RemovePrivacyData $removePrivacyData,
+        private readonly CurrentRun $currentRun,
+        private readonly ScrubMessage $scrubMessage,
     ) {}
 
     private function getLogger(): Logger
@@ -52,11 +56,11 @@ class MollieLogger
 
         if (is_array($data) || is_object($data)) {
             $data = $this->removePrivacyData->execute($data);
-            $this->getLogger()->addRecord($level, $type . ': ' . json_encode($data));
+            $this->getLogger()->addRecord($level, $this->withRun($type . ': ' . json_encode($data)));
             return;
         }
 
-        $this->getLogger()->addRecord($level, $type . ': ' . $data);
+        $this->getLogger()->addRecord($level, $this->withRun($type . ': ' . $data));
     }
 
     /**
@@ -72,10 +76,19 @@ class MollieLogger
 
         if (is_array($data) || is_object($data)) {
             $data = $this->removePrivacyData->execute($data);
-            $this->getLogger()->addRecord($level, $type . ': ' . json_encode($data));
+            $this->getLogger()->addRecord($level, $this->withRun($type . ': ' . json_encode($data)));
             return;
         }
 
-        $this->getLogger()->addRecord($level, $type . ': ' . $data);
+        $this->getLogger()->addRecord($level, $this->withRun($type . ': ' . $data));
+    }
+
+    private function withRun(string $message): string
+    {
+        if ($this->currentRun->id() !== null) {
+            $this->currentRun->addLogLine($this->scrubMessage->execute($message));
+        }
+
+        return $this->currentRun->logPrefix() . $message;
     }
 }

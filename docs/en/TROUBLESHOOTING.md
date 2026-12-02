@@ -64,6 +64,46 @@ The debug bundle packages the log file together with redacted configuration and 
 
 The download is a `.tar.gz` archive. Sensitive values (API keys, encryption key, passwords) are redacted automatically. See [Sharing Debug Information](SHARING_DEBUG_INFORMATION.md) for step-by-step screenshots and how to share the file privately.
 
+### Follow the payment flow of an order
+
+The extension records the steps of the Mollie payment flow for every order: the payment being created at Mollie, the redirect, the return of the customer, received webhooks, queue messages, the processing result, paid invoices, and cancellations. When a step fails, it also records what went wrong.
+
+1. Go to **Sales → Orders** and open an order that was paid with a Mollie payment method
+2. Open the **Mollie Diagnostics** tab, below **Transactions**
+
+The tab starts with a one-line conclusion, for example "Paid at Mollie and invoiced in Magento.", followed by a summary of the order.
+
+Click **Check status at Mollie now** to fetch the payment from Mollie and compare it with the order. When the two do not match, the result tells you what to do next. This only reads the payment. It does not change the order.
+
+**Key steps** lists the steps every payment goes through and shows for each one whether it was recorded. A missing **Webhook received from Mollie** is the most common reason for a paid order that stays pending. "Not recorded" does not have to mean the step failed: the customer does not always return to the shop, and steps from before recording was enabled are missing.
+
+Below that, the timeline shows every recorded step in your admin time zone. A step that happens again with the same outcome, such as the cron job re-checking an unpaid order, stays on one row with a counter, for example "×37, last at ...".
+
+#### When a step fails
+
+A failed step is marked **Failed:** and explains in plain words what went wrong and what you can do, for example "Mollie rejected the API key for this store." When Mollie returned an error message, the tab shows it.
+
+Admins with the **Technical Details of Failed Steps** permission can open **Show technical details for this step** under the failed step. It shows the error type, the error message, where in the code it happened, and the last lines the extension wrote to `mollie.log` during that step.
+
+#### Find a step in mollie.log
+
+Every step gets a short run ID. While recording is enabled, each line the extension writes to `var/log/mollie.log` during a step starts with that ID, for example `[run:ab12cd34]`. The run ID of each step is listed under **Technical details** at the bottom of the tab. Search the log for `run:ab12cd34` to see everything that was logged for that step.
+
+**Important:** This prefix changes the format of `mollie.log` lines. Adjust log parsers or alerts that match on the start of the message. Lines written outside a payment step have no prefix.
+
+#### What is stored, and for how long
+
+Recording is controlled by **Stores → Configuration → Mollie → Developer Settings → Advanced → Record payment flow per order**, enabled by default. **Debug requests** only controls what is written to `mollie.log`. With recording disabled, the tab still shows the conclusion, the summary and the live status check.
+
+- No customer data is stored: only Mollie identifiers, statuses, amounts, the request path or command, and error types. Error messages and log lines have email addresses, request bodies, query strings and tokens removed.
+- Steps of an order that is paid and fully invoiced are removed after 3 days. All other steps are removed after 30 days.
+- Technical details are only stored for failed steps: at most 16 KB each, the latest 3 per order, 2,000 for the whole shop, and removed after 7 days. When the shop-wide maximum is reached, no new details are stored until older ones are removed.
+- The log lines in the technical details are the last 30 lines of that step. They are only available when **Debug requests** is enabled.
+- A failure that happens before an order exists, for example when placing the order fails in an express checkout, cannot appear on the tab. Use `mollie.log` for those.
+- Recording never becomes part of the order's database transaction. Outside a transaction, steps are written over the shop's own database connection. Inside one, such as while a payment update is processed, they are written over a short-lived extra connection: it is opened once per payment update or payment start, and closed as soon as that is done.
+
+**Tip:** Your admin role needs the **Sales → Mollie Order Diagnostics** permission to see the tab.
+
 ## Common Problems
 
 ### Payment methods not showing at checkout

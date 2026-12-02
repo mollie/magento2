@@ -4,5 +4,18 @@
         <referenceBlock name="order_totals">
             <block name="mollie_payment_fee_total" class="Mollie\Payment\Block\PaymentFee\Sales\Order" />
         </referenceBlock>
+        <referenceBlock name="sales_order_tabs">
+            <block class="Mollie\Payment\Block\Adminhtml\Sales\Order\View\Tab\Diagnostics" name="mollie_order_diagnostics" />
+            <action method="addTabAfter">
+                <argument name="name" xsi:type="string">mollie_order_diagnostics</argument>
+                <argument name="block" xsi:type="string">mollie_order_diagnostics</argument>
+                <argument name="after" xsi:type="string">order_transactions</argument>
+            </action>
+        </referenceBlock>
+        <referenceContainer name="content">
+            <block class="Magento\Backend\Block\Template" name="mollie_order_diagnostics_loader"
+                   template="Mollie_Payment::order/view/tab/diagnostics-loader.phtml"
+                   aclResource="Mollie_Payment::order_diagnostics"/>
+        </referenceContainer>
     </body>
 </page>

@@ -46,6 +46,7 @@ Het bestand bevat een `README.txt` die elk bestand beschrijft, zodat je kunt nak
 - Je `app/etc/env.php`, met de versleutelingssleutel en alle wachtwoorden weggelaten
 - De versies van Magento, PHP en de database, de geïnstalleerde modules, en `composer.json` en `composer.lock`
 - De status van de cache, de indexers en recente cronjobs
+- De 2.000 meest recent vastgelegde stappen van de betaalflow en de technische details van de 100 meest recente mislukte stappen (zie [Probleemoplossing](TROUBLESHOOTING.md#de-betaalflow-van-een-bestelling-volgen)), zonder klantgegevens
 - De winkel-URL's en de beschikbare betaalmethoden
 
 ## Deel het bestand privé

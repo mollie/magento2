@@ -46,6 +46,7 @@ The file includes a `README.txt` that describes every file in it, so you can rev
 - Your `app/etc/env.php` with the encryption key and all passwords redacted
 - The Magento, PHP, and database versions, the installed modules, and `composer.json` and `composer.lock`
 - The status of the cache, indexers, and recent cron jobs
+- The 2,000 most recent recorded payment flow steps and the technical details of the 100 most recent failed steps (see [Troubleshooting](TROUBLESHOOTING.md#follow-the-payment-flow-of-an-order)), without customer data
 - The store URLs and the available payment methods
 
 ## Share the file privately

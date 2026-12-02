@@ -17,6 +17,13 @@ class RedirectUrlFake extends RedirectUrl
 {
     private ?Exception $exception = null;
 
+    private ?string $redirectUrl = null;
+
+    public function givenTheRedirectUrlIs(string $redirectUrl): void
+    {
+        $this->redirectUrl = $redirectUrl;
+    }
+
     public function givenStartingThePaymentFails(Exception $exception): void
     {
         $this->exception = $exception;
@@ -28,6 +35,6 @@ class RedirectUrlFake extends RedirectUrl
             throw $this->exception;
         }
 
-        return parent::execute($methodInstance, $order);
+        return $this->redirectUrl ?? parent::execute($methodInstance, $order);
     }
 }

@@ -92,6 +92,7 @@
                 <item name="database" xsi:type="object">Mollie\Payment\Service\Config\Debug\DatabaseCollector</item>
                 <item name="storeUrls" xsi:type="object">Mollie\Payment\Service\Config\Debug\StoreUrlsCollector</item>
                 <item name="paymentMethods" xsi:type="object">Mollie\Payment\Service\Config\Debug\PaymentMethodsCollector</item>
+                <item name="orderEvents" xsi:type="object">Mollie\Payment\Service\Config\Debug\OrderEventsCollector</item>
             </argument>
         </arguments>
     </type>

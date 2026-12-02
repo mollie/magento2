@@ -19,6 +19,7 @@ use Magento\Framework\Encryption\EncryptorInterface;
 use Magento\Framework\Exception\AuthorizationException;
 use Magento\Framework\Exception\NoSuchEntityException;
 use Magento\Payment\Helper\Data;
+use Magento\Sales\Api\Data\OrderInterface;
 use Magento\Sales\Api\OrderRepositoryInterface;
 use Mollie\Payment\Helper\General;
 use Mollie\Payment\Model\Mollie;
@@ -29,6 +30,8 @@ use Mollie\Payment\Service\Mollie\Order\SuccessPageRedirect;
 use Mollie\Payment\Service\Mollie\ProcessTransaction;
 use Mollie\Payment\Service\Mollie\ValidateProcessRequest;
 use Mollie\Payment\Service\Order\RedirectOnError;
+use Mollie\Payment\Service\OrderEvent\OrderEventType;
+use Mollie\Payment\Service\OrderEvent\RecordOrderEvent;
 
 class Process extends Action implements HttpGetActionInterface
 {
@@ -46,6 +49,7 @@ class Process extends Action implements HttpGetActionInterface
         private AddResultMessage $addResultMessage,
         private EncryptorInterface $encryptor,
         private PaymentMethodMessages $paymentMethodMessages,
+        private RecordOrderEvent $recordOrderEvent,
     ) {
         parent::__construct($context);
     }
@@ -79,7 +83,7 @@ class Process extends Action implements HttpGetActionInterface
             $result = null;
             foreach ($orderIds as $orderId => $paymentToken) {
                 $order = $this->orderRepository->get($orderId);
-                $result = $this->processTransaction->execute($orderId, $order->getMollieTransactionId(), 'success');
+                $result = $this->recordOrderEvent->duringRun(fn () => $this->processReturn($order));
             }
         } catch (Exception $e) {
             $this->mollieHelper->addTolog('error', $e->getMessage());
@@ -109,6 +113,19 @@ class Process extends Action implements HttpGetActionInterface
         }
 
         return $this->handleNonSuccessResult($result, $orderIds);
+    }
+
+    private function processReturn(OrderInterface $order): GetMollieStatusResult
+    {
+        $this->recordOrderEvent->execute((int) $order->getEntityId(), OrderEventType::CustomerReturned, [
+            'transaction_id' => $order->getMollieTransactionId(),
+        ]);
+
+        return $this->processTransaction->execute(
+            (int) $order->getEntityId(),
+            $order->getMollieTransactionId(),
+            'success',
+        );
     }
 
     protected function handleNonSuccessResult(GetMollieStatusResult $result, array $orderIds): ResponseInterface

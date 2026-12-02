@@ -31,6 +31,8 @@ use Mollie\Payment\Service\Mollie\FormatExceptionMessages;
 use Mollie\Payment\Service\Mollie\Order\RedirectUrl;
 use Mollie\Payment\Service\Order\OrderAwaitingPaymentFromSession;
 use Mollie\Payment\Service\Order\RedirectOnError;
+use Mollie\Payment\Service\OrderEvent\OrderEventType;
+use Mollie\Payment\Service\OrderEvent\RecordOrderEvent;
 use Mollie\Payment\Service\OrderLockService;
 
 class Redirect extends Action implements HttpGetActionInterface
@@ -49,6 +51,7 @@ class Redirect extends Action implements HttpGetActionInterface
         private readonly OrderAwaitingPaymentFromSession $orderAwaitingPaymentFromSession,
         private readonly RedirectOnError $redirectOnError,
         private readonly PaymentMethodMessages $paymentMethodMessages,
+        private readonly RecordOrderEvent $recordOrderEvent,
     ) {
         parent::__construct($context);
     }
@@ -83,7 +86,7 @@ class Redirect extends Action implements HttpGetActionInterface
             }
 
             return $this->getResponse()->setRedirect(
-                $this->redirectUrl->execute($methodInstance, $order),
+                $this->recordOrderEvent->duringRun(fn () => $this->redirectUrlFor($methodInstance, $order)),
             );
         } catch (Exception $exception) {
             $errorMessage = $this->formatExceptionMessages->execute($exception, $methodInstance ?? null);
@@ -94,6 +97,16 @@ class Redirect extends Action implements HttpGetActionInterface
 
             return $this->getResponse()->setRedirect($this->redirectOnError->getUrl());
         }
+    }
+
+    private function redirectUrlFor(Mollie $methodInstance, OrderInterface $order): string
+    {
+        $redirectUrl = $this->redirectUrl->execute($methodInstance, $order);
+        $this->recordOrderEvent->execute((int) $order->getEntityId(), OrderEventType::CustomerRedirected, [
+            'transaction_id' => $order->getMollieTransactionId(),
+        ]);
+
+        return $redirectUrl;
     }
 
     private function cancelUnprocessedOrder(OrderInterface $order, string $message): void

@@ -1,0 +1,334 @@
+<?php
+/*
+ * Copyright Magmodules.eu. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+
+use Magento\Framework\Escaper;
+use Mollie\Payment\Block\Adminhtml\Sales\Order\Diagnostics;
+
+/**
+ * @var Diagnostics $block
+ * @var Escaper $escaper
+ */
+
+$order = $block->getOrder();
+$verdict = $block->getVerdict();
+$events = $block->getEvents();
+$hasEvents = $events !== [];
+$isRecordingEnabled = $block->isRecordingEnabled();
+$settingUrl = $block->getDeveloperSettingsUrl();
+$settingPath = ' (' . $escaper->escapeHtml($block->getDeveloperSettingsPath()) . ')';
+$settingLink = static fn (string $name): string => ($settingUrl !== null
+        ? '<a href="' . $escaper->escapeUrl($settingUrl) . '">' . $name . '</a>'
+        : '<strong>' . $name . '</strong>')
+    . $settingPath;
+$settingHtml = $settingLink($escaper->escapeHtml(__('Record payment flow per order')));
+$debugInformationHtml = $settingLink($escaper->escapeHtml(__('Download debug information')));
+$settingPlaceholder = '{{setting}}';
+?>
+<div class="mollie-order-diagnostics" data-role="mollie-order-diagnostics">
+    <section class="admin__page-section">
+        <div class="admin__page-section-title">
+            <span class="title"><?= $escaper->escapeHtml(__('Mollie Diagnostics')) ?></span>
+        </div>
+        <div class="admin__page-section-content">
+            <div class="message message-<?= $escaper->escapeHtmlAttr($verdict->severity->value) ?>"
+                 data-role="mollie-verdict">
+                <?= $escaper->escapeHtml($verdict->message) ?>
+            </div>
+            <table class="admin__table-secondary mollie-order-diagnostics__summary">
+                <tbody>
+                    <tr>
+                        <th scope="row"><?= $escaper->escapeHtml(__('Order number')) ?></th>
+                        <td>#<?= $escaper->escapeHtml($order->getIncrementId()) ?></td>
+                    </tr>
+                    <tr>
+                        <th scope="row"><?= $escaper->escapeHtml(__('Payment method')) ?></th>
+                        <td><?= $escaper->escapeHtml($block->getPaymentMethodTitle()) ?></td>
+                    </tr>
+                    <tr>
+                        <th scope="row"><?= $escaper->escapeHtml(__('Amount')) ?></th>
+                        <td><?= $escaper->escapeHtml($block->getGrandTotal()) ?></td>
+                    </tr>
+                    <tr>
+                        <th scope="row"><?= $escaper->escapeHtml(__('Mollie payment reference')) ?></th>
+                        <td class="mollie-order-diagnostics__id">
+                            <?= $escaper->escapeHtml($order->getMollieTransactionId() ?: __('None')) ?>
+                        </td>
+                    </tr>
+                    <tr>
+                        <th scope="row"><?= $escaper->escapeHtml(__('Last known Mollie status')) ?></th>
+                        <td><?= $escaper->escapeHtml($block->getLastKnownMollieStatus() ?: __('Unknown')) ?></td>
+                    </tr>
+                    <tr>
+                        <th scope="row"><?= $escaper->escapeHtml(__('Order status in Magento')) ?></th>
+                        <td><?= $escaper->escapeHtml($order->getStatusLabel()) ?></td>
+                    </tr>
+                    <tr>
+                        <th scope="row"><?= $escaper->escapeHtml(__('Invoices')) ?></th>
+                        <td><?= $escaper->escapeHtml($block->getInvoiceCoverage()) ?></td>
+                    </tr>
+                </tbody>
+            </table>
+            <p class="note mollie-order-diagnostics__support" data-role="mollie-support-hint">
+                <?= /* @noEscape */ str_replace($settingPlaceholder, $debugInformationHtml, $escaper->escapeHtml(__(
+                    'Need help from your developer or Mollie support? Send them the file from %1. It contains '
+                    . 'the Mollie log and the recorded steps of your orders.',
+                    $settingPlaceholder
+                ))) ?>
+            </p>
+        </div>
+    </section>
+
+    <section class="admin__page-section">
+        <div class="admin__page-section-title">
+            <span class="title"><?= $escaper->escapeHtml(__('Status at Mollie')) ?></span>
+        </div>
+        <div class="admin__page-section-content">
+            <p>
+                <?= $escaper->escapeHtml(__(
+                    'Ask Mollie for the current status of this payment and compare it with this order. '
+                    . 'This only reads: it does not change the order or the payment.'
+                )) ?>
+            </p>
+            <button type="button" class="action-secondary" data-role="mollie-check-status" disabled>
+                <span><?= $escaper->escapeHtml(__('Check status at Mollie now')) ?></span>
+            </button>
+            <div class="mollie-order-diagnostics__result" data-role="mollie-check-status-result"
+                 role="status" aria-live="polite"></div>
+        </div>
+    </section>
+
+    <section class="admin__page-section">
+        <div class="admin__page-section-title">
+            <span class="title"><?= $escaper->escapeHtml(__('What happened with this payment')) ?></span>
+        </div>
+        <div class="admin__page-section-content">
+            <?php if (!$hasEvents && !$isRecordingEnabled): ?>
+                <div class="message message-notice" data-role="mollie-no-events">
+                    <?= /* @noEscape */ str_replace($settingPlaceholder, $settingHtml, $escaper->escapeHtml(__(
+                        'Recording is off, so nothing was recorded for this order. Turn on %1 to record '
+                        . 'future orders. You can still check the live status at Mollie above.',
+                        $settingPlaceholder
+                    ))) ?>
+                </div>
+            <?php elseif (!$hasEvents): ?>
+                <div class="message message-notice" data-role="mollie-no-events">
+                    <?= $escaper->escapeHtml(__(
+                        'Nothing is recorded for this order. Steps are only recorded while recording is on, '
+                        . 'and they are removed after a few days once the order is paid and invoiced. This '
+                        . 'does not mean something went wrong. You can still check the live status at Mollie '
+                        . 'above.'
+                    )) ?>
+                </div>
+            <?php elseif (!$isRecordingEnabled): ?>
+                <div class="message message-warning" data-role="mollie-recording-disabled">
+                    <?= /* @noEscape */ str_replace($settingPlaceholder, $settingHtml, $escaper->escapeHtml(__(
+                        'Recording is off, so new steps for this order are not recorded. Turn on %1 to '
+                        . 'record them.',
+                        $settingPlaceholder
+                    ))) ?>
+                </div>
+            <?php endif; ?>
+
+            <?php if ($hasEvents): ?>
+                <table class="admin__table-secondary mollie-order-diagnostics__checklist"
+                       data-role="mollie-checklist">
+                    <caption class="mollie-order-diagnostics__caption">
+                        <?= $escaper->escapeHtml(__('Key steps')) ?>
+                    </caption>
+                    <tbody>
+                        <?php foreach ($block->getChecklist() as $step): ?>
+                            <tr data-step="<?= $escaper->escapeHtmlAttr($step->code) ?>"
+                                data-recorded="<?= $step->isRecorded ? '1' : '0' ?>">
+                                <th scope="row"><?= $escaper->escapeHtml($step->label) ?></th>
+                                <td class="mollie-order-diagnostics__step-state">
+                                    <?php if ($step->isRecorded): ?>
+                                        <span class="mollie-order-diagnostics__icon" aria-hidden="true">&#10003;</span>
+                                        <strong><?= $escaper->escapeHtml(__('Recorded')) ?></strong>
+                                    <?php else: ?>
+                                        <span class="mollie-order-diagnostics__icon" aria-hidden="true">&#9675;</span>
+                                        <strong><?= $escaper->escapeHtml(__('Not recorded')) ?></strong>
+                                    <?php endif; ?>
+                                </td>
+                                <td><?= $escaper->escapeHtml($step->explanation) ?></td>
+                            </tr>
+                        <?php endforeach; ?>
+                    </tbody>
+                </table>
+                <p class="note">
+                    <?= $escaper->escapeHtml(__(
+                        '"Not recorded" means Magento has no record of the step. It does not have to mean '
+                        . 'that the step failed.'
+                    )) ?>
+                    <?php if (!$block->isRecordedFromTheStart()): ?>
+                        <span data-role="mollie-recording-started-later">
+                            <?= $escaper->escapeHtml(__(
+                                'Recording started after this order was placed, so earlier steps are missing '
+                                . 'here even if they went fine.'
+                            )) ?>
+                        </span>
+                    <?php endif; ?>
+                </p>
+
+                <?php if ($block->getHiddenStepCount() > 0): ?>
+                    <div class="message message-notice" data-role="mollie-steps-hidden">
+                        <?= $escaper->escapeHtml(__(
+                            'This order has many recorded steps. The list below shows the latest ones; %1 '
+                            . 'older steps are hidden. The key steps above still count all of them.',
+                            $block->getHiddenStepCount()
+                        )) ?>
+                    </div>
+                <?php endif; ?>
+
+                <table class="data-table admin__table-primary mollie-order-diagnostics__timeline">
+                    <caption class="mollie-order-diagnostics__caption">
+                        <?= $escaper->escapeHtml(__('All recorded steps, oldest first')) ?>
+                    </caption>
+                    <thead>
+                        <tr>
+                            <th scope="col"><?= $escaper->escapeHtml(__('Time')) ?></th>
+                            <th scope="col"><?= $escaper->escapeHtml(__('What happened')) ?></th>
+                            <th scope="col"><?= $escaper->escapeHtml(__('Source')) ?></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <?php foreach ($block->getTimeline() as $row): ?>
+                            <tr data-event-type="<?= $escaper->escapeHtmlAttr($row->event->type) ?>"
+                                class="<?= $row->failure !== null ? 'mollie-order-diagnostics__row--failed' : '' ?>">
+                                <td class="mollie-order-diagnostics__time">
+                                    <time datetime="<?= $escaper->escapeHtmlAttr($row->event->timestamp()) ?>"
+                                          title="<?= $escaper->escapeHtmlAttr($row->event->timestamp()) ?>">
+                                        <?= $escaper->escapeHtml($block->formatEventTime($row->event)) ?>
+                                    </time>
+                                </td>
+                                <td>
+                                    <strong>
+                                        <?php if ($row->failure !== null): ?>
+                                            <?= $escaper->escapeHtml($row->failure) ?>
+                                        <?php endif; ?>
+                                        <?= $escaper->escapeHtml($row->title) ?>
+                                    </strong>
+                                    <?php if ($row->event->repeatCount > 1): ?>
+                                        <span class="mollie-order-diagnostics__repeat" data-role="mollie-repeat">
+                                            <?= $escaper->escapeHtml(__(
+                                                '×%1, last at %2',
+                                                $row->event->repeatCount,
+                                                $block->formatLastSeen($row->event)
+                                            )) ?>
+                                        </span>
+                                    <?php endif; ?>
+                                    <?php foreach ($row->details as $detail): ?>
+                                        <div class="mollie-order-diagnostics__detail">
+                                            <?= $escaper->escapeHtml($detail) ?>
+                                        </div>
+                                    <?php endforeach; ?>
+                                    <?php $errorDetailsUrl = $block->getErrorDetailsUrl($row); ?>
+                                    <?php if ($errorDetailsUrl !== null): ?>
+                                        <details class="mollie-order-diagnostics__error"
+                                                 data-role="mollie-error-details"
+                                                 data-url="<?= $escaper->escapeHtmlAttr($errorDetailsUrl) ?>">
+                                            <summary>
+                                                <?= $escaper->escapeHtml(__('Show technical details for this step')) ?>
+                                            </summary>
+                                            <div data-role="mollie-error-details-content" aria-live="polite"></div>
+                                        </details>
+                                    <?php endif; ?>
+                                </td>
+                                <td title="<?= $escaper->escapeHtmlAttr($row->event->origin) ?>">
+                                    <?= $escaper->escapeHtml($row->source) ?>
+                                </td>
+                            </tr>
+                        <?php endforeach; ?>
+                    </tbody>
+                </table>
+                <p class="note">
+                    <?= $escaper->escapeHtml(__(
+                        'A payment is often processed more than once: for the webhook from Mollie and again '
+                        . 'when the customer returns to the shop. Only the first webhook run changes the order.'
+                    )) ?>
+                </p>
+
+                <details class="mollie-order-diagnostics__technical" data-role="mollie-technical-details">
+                    <summary><?= $escaper->escapeHtml(__('Technical details')) ?></summary>
+                    <div class="message message-notice" data-role="mollie-technical-support-hint">
+                        <?= /* @noEscape */ str_replace($settingPlaceholder, $debugInformationHtml, $escaper->escapeHtml(__(
+                            'Need to contact Mollie support? Download the file from %1 and send it along. It '
+                            . 'contains mollie.log, so they can look up the run IDs below.',
+                            $settingPlaceholder
+                        ))) ?>
+                    </div>
+                    <p>
+                        <?= $escaper->escapeHtml(__(
+                            'For developers and support. Times are in UTC, as in var/log/mollie.log. Every '
+                            . 'log line of a step starts with its run ID: search mollie.log for "run:" followed '
+                            . 'by the run ID, for example run:ab12cd34, to see the full log of that step.'
+                        )) ?>
+                    </p>
+                    <div class="mollie-order-diagnostics__scroll">
+                        <table class="data-table admin__table-primary">
+                            <thead>
+                                <tr>
+                                    <th scope="col"><?= $escaper->escapeHtml(__('Time (UTC)')) ?></th>
+                                    <th scope="col"><?= $escaper->escapeHtml(__('Event')) ?></th>
+                                    <th scope="col"><?= $escaper->escapeHtml(__('Origin')) ?></th>
+                                    <th scope="col"><?= $escaper->escapeHtml(__('Run ID')) ?></th>
+                                    <th scope="col"><?= $escaper->escapeHtml(__('Process ID')) ?></th>
+                                    <th scope="col"><?= $escaper->escapeHtml(__('Data')) ?></th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <?php foreach ($block->getLatestEvents() as $event): ?>
+                                    <tr>
+                                        <td><code><?= $escaper->escapeHtml($event->timestamp()) ?></code></td>
+                                        <td>
+                                            <code><?= $escaper->escapeHtml($event->type) ?></code>
+                                            <?php if ($event->isRolledBack): ?>
+                                                <code>rolled_back</code>
+                                            <?php endif; ?>
+                                            <?php if ($event->repeatCount > 1): ?>
+                                                <code>&times;<?= (int) $event->repeatCount ?></code>
+                                            <?php endif; ?>
+                                        </td>
+                                        <td><code><?= $escaper->escapeHtml($event->origin) ?></code></td>
+                                        <td><code><?= $escaper->escapeHtml((string) $event->runId) ?></code></td>
+                                        <td><code><?= $escaper->escapeHtml((string) $event->processId) ?></code></td>
+                                        <td><code><?= $escaper->escapeHtml(json_encode($event->context)) ?></code></td>
+                                    </tr>
+                                <?php endforeach; ?>
+                            </tbody>
+                        </table>
+                    </div>
+                </details>
+            <?php endif; ?>
+        </div>
+    </section>
+</div>
+<script type="text/x-magento-init">
+    {
+        "[data-role=mollie-order-diagnostics]": {
+            "Mollie_Payment/js/order/diagnostics": {
+                "endpoint": "<?= $escaper->escapeJs($block->getCheckStatusUrl()) ?>",
+                "orderId": "<?= $escaper->escapeJs((string) $order->getEntityId()) ?>",
+                "labels": {
+                    "exception": "<?= $escaper->escapeJs(__('Error type')) ?>",
+                    "message": "<?= $escaper->escapeJs(__('Error message')) ?>",
+                    "frames": "<?= $escaper->escapeJs(__('Where it happened (most recent call first)')) ?>",
+                    "log": "<?= $escaper->escapeJs(__('Last lines of mollie.log during this step')) ?>",
+                    "noLog": "<?= $escaper->escapeJs(__('No log lines were written during this step. Lines are only written while Debug requests is on.')) ?>",
+                    "search": "<?= $escaper->escapeJs(__('Search mollie.log for this to see the full log of the step:')) ?>",
+                    "truncated": "<?= $escaper->escapeJs(__('These details were shortened to stay within the size limit.')) ?>",
+                    "failed": "<?= $escaper->escapeJs(__('The technical details could not be loaded.')) ?>",
+                    "copyFooter": "<?= $escaper->escapeJs(__(
+                        'Copied from the Mollie Diagnostics tab of order #%1. Please also send the file from '
+                        . 'Download debug information (%2): it contains the full log that is needed to look '
+                        . 'into this.',
+                        $order->getIncrementId(),
+                        $block->getDeveloperSettingsPath()
+                    )) ?>"
+                }
+            }
+        }
+    }
+</script>

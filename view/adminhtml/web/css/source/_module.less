@@ -370,3 +370,122 @@ ul[role="menu"] [data-ui-id^="menu-magmodules"] strong:before {
         display: none;
     }
 }
+
+.mollie-order-diagnostics {
+    &__summary th,
+    &__checklist th {
+        width: 30rem;
+    }
+
+    &__summary {
+        margin-top: 1.5rem;
+    }
+
+    &__id,
+    &__time,
+    &__step-state {
+        white-space: nowrap;
+    }
+
+    &__caption {
+        font-weight: 600;
+        padding: 1rem 0;
+        text-align: left;
+    }
+
+    &__icon {
+        display: inline-block;
+        width: 2rem;
+    }
+
+    &__detail {
+        margin-top: .3rem;
+    }
+
+    &__repeat {
+        margin-left: .8rem;
+        white-space: nowrap;
+    }
+
+    &__error,
+    &__technical {
+        > summary {
+            color: #007bdb;
+            cursor: pointer;
+            display: inline-block;
+            list-style: none;
+            padding: .5rem 0;
+
+            &::-webkit-details-marker {
+                display: none;
+            }
+
+            &::before {
+                content: '\25B8';
+                display: inline-block;
+                margin-right: .6rem;
+                transition: transform .1s ease;
+            }
+
+            &:hover {
+                text-decoration: underline;
+            }
+
+            &:focus-visible {
+                outline: 2px solid #007bdb;
+                outline-offset: 2px;
+            }
+        }
+
+        &[open] > summary::before {
+            transform: rotate(90deg);
+        }
+    }
+
+    &__error {
+        margin-top: .4rem;
+    }
+
+    &__support {
+        margin-top: 1.5rem;
+    }
+
+    &__pre {
+        margin: .3rem 0 1rem;
+        overflow-x: auto;
+        white-space: pre-wrap;
+        word-break: break-word;
+    }
+
+    &__timeline {
+        margin-top: 2rem;
+    }
+
+    &__row--failed td:first-child {
+        border-left: .4rem solid #e22626;
+    }
+
+    &__row--failed > td > strong {
+        color: #b30000;
+    }
+
+    &__result {
+        margin-top: 1.5rem;
+    }
+
+    &__technical {
+        margin-top: 2rem;
+
+        > summary {
+            font-weight: 600;
+        }
+    }
+
+    &__scroll {
+        overflow-x: auto;
+    }
+
+    .note {
+        margin-top: 1rem;
+    }
+}

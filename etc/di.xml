@@ -60,6 +60,12 @@
         </arguments>
     </type>
 
+    <type name="Mollie\Payment\Service\OrderEvent\SeparateConnection">
+        <arguments>
+            <argument name="connectionFactory" xsi:type="object">Magento\Framework\App\ResourceConnection\ConnectionFactory</argument>
+        </arguments>
+    </type>
+
     <virtualType name="mollieLogger" type="Monolog\Logger">
         <arguments>
             <argument name="name" xsi:type="string">mollie-logger</argument>

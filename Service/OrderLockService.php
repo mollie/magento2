@@ -10,11 +10,13 @@ namespace Mollie\Payment\Service;
 
 use Magento\Framework\App\ResourceConnection;
 use Magento\Framework\DB\Adapter\AdapterInterface;
-use Magento\Framework\Exception\LocalizedException;
 use Magento\Sales\Api\Data\OrderInterface;
 use Magento\Sales\Api\OrderRepositoryInterface;
 use Magento\Sales\Api\OrderRepositoryInterfaceFactory;
 use Mollie\Payment\Config;
+use Mollie\Payment\Exceptions\OrderLockUnavailable;
+use Mollie\Payment\Service\OrderEvent\OrderEventType;
+use Mollie\Payment\Service\OrderEvent\RecordOrderEvent;
 use Throwable;
 
 class OrderLockService
@@ -23,7 +25,8 @@ class OrderLockService
         private OrderRepositoryInterfaceFactory $orderRepositoryFactory,
         private LockService $lockService,
         private ResourceConnection $resourceConnection,
-        private Config $config
+        private Config $config,
+        private RecordOrderEvent $recordOrderEvent,
     ) {}
 
     /**
@@ -36,10 +39,32 @@ class OrderLockService
         $orderId = (int)$originalOrder->getEntityId();
         $key = $this->getKeyName($originalOrder);
         if ($this->lockService->checkIfIsLockedWithWait($key)) {
-            throw new LocalizedException(__('Unable to get lock for %1', $key));
+            $exception = new OrderLockUnavailable(__('Unable to get lock for %1', $key));
+            $this->recordOrderEvent->failed($orderId, OrderEventType::OrderLockFailed, $exception);
+
+            throw $exception;
         }
 
         $this->lockService->lock($key);
+
+        try {
+            return $this->recordOrderEvent->duringRun(
+                fn (): mixed => $this->executeInTransaction($originalOrder, $callback),
+            );
+        } finally {
+            $this->lockService->unlock($key);
+            $this->config->addToLog('info', sprintf('Key "%s" unlocked', $key));
+        }
+    }
+
+    /**
+     * @template T
+     * @param callable(OrderInterface): T $callback
+     * @return T The result of the callback
+     */
+    private function executeInTransaction(OrderInterface $originalOrder, callable $callback): mixed
+    {
+        $orderId = (int)$originalOrder->getEntityId();
 
         // Defaults to the "default" connection when there is no connection available named "sales".
         // This is required for stores with a split database (Enterprise only):
@@ -67,18 +92,22 @@ class OrderLockService
             $order->setMollieTransactionId($mollieTransactionId);
 
             $result = $callback($order);
-            $orderRepository->save($order);
-            $connection->commit();
-
-            // Update the original order with the new data.
-            $originalOrder->setData($order->getData());
         } catch (Throwable $e) {
             $connection->rollBack();
             throw $e;
-        } finally {
-            $this->lockService->unlock($key);
-            $this->config->addToLog('info', sprintf('Key "%s" unlocked', $key));
         }
+
+        try {
+            $orderRepository->save($order);
+            $connection->commit();
+        } catch (Throwable $e) {
+            $connection->rollBack();
+            $this->recordOrderEvent->failed($orderId, OrderEventType::OrderSaveFailed, $e);
+            throw $e;
+        }
+
+        // Update the original order with the new data.
+        $originalOrder->setData($order->getData());
 
         return $result;
     }
