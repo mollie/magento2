@@ -9,38 +9,31 @@ declare(strict_types=1);
 
 namespace Mollie\Payment\Controller\Adminhtml\Log;
 
+use Magento\Backend\App\Action;
+use Magento\Backend\App\Action\Context;
 use Magento\Framework\App\Action\HttpGetActionInterface;
 use Magento\Framework\App\Filesystem\DirectoryList;
 use Magento\Framework\App\Response\Http\FileFactory;
-use Magento\Framework\AuthorizationInterface;
 use Magento\Framework\Controller\ResultFactory;
 use Magento\Framework\Exception\LocalizedException;
-use Magento\Framework\Message\ManagerInterface;
 use Mollie\Payment\Logger\MollieLogger;
 use Mollie\Payment\Service\Config\Debug\DebugBundleGenerator;
 
-class Download implements HttpGetActionInterface
+class Download extends Action implements HttpGetActionInterface
 {
     public const ADMIN_RESOURCE = 'Mollie_Payment::config';
 
     public function __construct(
+        Context $context,
         private readonly DebugBundleGenerator $generator,
         private readonly FileFactory $fileFactory,
         private readonly MollieLogger $logger,
-        private readonly AuthorizationInterface $authorization,
-        private readonly ManagerInterface $messageManager,
-        private readonly ResultFactory $resultFactory,
     ) {
+        parent::__construct($context);
     }
 
     public function execute()
     {
-        if (!$this->authorization->isAllowed(self::ADMIN_RESOURCE)) {
-            $resultRedirect = $this->resultFactory->create(ResultFactory::TYPE_REDIRECT);
-            $resultRedirect->setPath('adminhtml');
-            return $resultRedirect;
-        }
-
         try {
             $relativePath = $this->generator->generate();
             $filename = $this->generator->buildFilename();
