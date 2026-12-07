@@ -65,27 +65,43 @@ class Debug extends Action implements HttpPostActionInterface
 
     private function prepareLogText(string $file): array
     {
-        $logFile = sprintf($file, $this->dir->getPath('var'));
-        $file = $this->file->fileOpen($logFile, 'r');
-        $count = 0;
+        return array_map(
+            $this->parseLine(...),
+            $this->readLastLines(sprintf($file, $this->dir->getPath('var'))),
+        );
+    }
 
-        $result = [];
+    /**
+     * @return string[]
+     */
+    private function readLastLines(string $logFile): array
+    {
+        $handle = $this->file->fileOpen($logFile, 'r');
+
+        $lines = [];
         // phpcs:ignore Magento2.Functions.DiscouragedFunction
-        while (($line = fgets($file)) !== false && $count < self::MAX_LINES) {
-            $data = explode('] ', $line);
-            $date = ltrim(array_shift($data), '[');
-            $data = implode('] ', $data);
-            $data = explode(': ', $data);
-            array_shift($data);
-            $result[] = [
-                'date' => $date,
-                'msg' => implode(': ', $data),
-            ];
-            $count++;
+        while (($line = fgets($handle)) !== false) {
+            $lines[] = $line;
+            if (count($lines) > self::MAX_LINES) {
+                array_shift($lines);
+            }
         }
 
-        $this->file->fileClose($file);
+        $this->file->fileClose($handle);
 
-        return $result;
+        return $lines;
+    }
+
+    private function parseLine(string $line): array
+    {
+        $data = explode('] ', $line);
+        $date = ltrim(array_shift($data), '[');
+        $data = explode(': ', implode('] ', $data));
+        array_shift($data);
+
+        return [
+            'date' => $date,
+            'msg' => implode(': ', $data),
+        ];
     }
 }
