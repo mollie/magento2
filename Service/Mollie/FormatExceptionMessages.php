@@ -21,6 +21,8 @@ class FormatExceptionMessages
      * Maps the field of a Mollie validation error to a message the customer can act on. The first match wins.
      */
     private const FIELD_ERROR_MESSAGES = [
+        '/\.givenName$/' => 'Your first name must contain at least two letters. Please update it and try again.',
+        '/\.familyName$/' => 'Your last name must contain at least two letters. Please update it and try again.',
         '/\.email$/' => 'Please check your email address and try again.',
         '/\.phone$/' => 'Please check your phone number and try again.',
         '/\.postalCode$/' => 'Please check your postal code and try again.',
@@ -56,6 +58,8 @@ class FormatExceptionMessages
         // __('The billing country is not supported for this payment method.')
         // __('A billing organization name is required for this payment method.')
         // __('Your payment was declined. Please select another payment method.')
+        // __('Your first name must contain at least two letters. Please update it and try again.')
+        // __('Your last name must contain at least two letters. Please update it and try again.')
         // __('Please check your email address and try again.')
         // __('Please check your phone number and try again.')
         // __('Please check your postal code and try again.')

@@ -509,6 +509,8 @@
 "You have installed the Hyvä Checkout module, but not the Mollie Hyvä Checkout module. Please install this module to use Mollie with the Hyvä Checkout.","Instalirali ste modul Hyvä Checkout, ali ne i modul Mollie Hyvä Checkout. Instalirajte ovaj modul kako biste koristili Mollie s Hyvä Checkoutom."
 "You have no saved cards.","Nemáte žádné uložené karty."
 "You must be logged in to revoke a saved card.","Pro zrušení uložené karty musíte být přihlášeni."
+"Your first name must contain at least two letters. Please update it and try again.","Vaše jméno musí obsahovat alespoň dvě písmena. Upravte jej prosím a zkuste to znovu."
+"Your last name must contain at least two letters. Please update it and try again.","Vaše příjmení musí obsahovat alespoň dvě písmena. Upravte jej prosím a zkuste to znovu."
 "Your order has already been paid.","Vaše objednávka již byla zaplacena."
 "Your payment link has expired.","Váš platební odkaz vypršel."
 "Your payment was declined. Please select another payment method.","Vaše platba byla zamítnuta. Vyberte prosím jinou platební metodu."

@@ -23,6 +23,10 @@ class FormatExceptionMessagesTest extends IntegrationTestCase
 {
     private const GENERIC_MESSAGE = 'Your payment was not completed. Please try again or select another payment method.';
 
+    private const FIRST_NAME_MESSAGE = 'Your first name must contain at least two letters. Please update it and try again.';
+
+    private const LAST_NAME_MESSAGE = 'Your last name must contain at least two letters. Please update it and try again.';
+
     public function testReturnsAllowedMessageWhenItMatches(): void
     {
         /** @var FormatExceptionMessages $instance */
@@ -134,6 +138,10 @@ class FormatExceptionMessagesTest extends IntegrationTestCase
     public static function returnsAMessageForTheFieldOfAValidationErrorProvider(): array
     {
         return [
+            'billing first name' => ['billingAddress.givenName', self::FIRST_NAME_MESSAGE],
+            'billing last name' => ['billingAddress.familyName', self::LAST_NAME_MESSAGE],
+            'shipping first name' => ['shippingAddress.givenName', self::FIRST_NAME_MESSAGE],
+            'shipping last name' => ['shippingAddress.familyName', self::LAST_NAME_MESSAGE],
             'billing email' => ['billingAddress.email', 'Please check your email address and try again.'],
             'shipping phone' => ['shippingAddress.phone', 'Please check your phone number and try again.'],
             'billing postal code' => ['billingAddress.postalCode', 'Please check your postal code and try again.'],

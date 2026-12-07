@@ -510,6 +510,8 @@ definição, o estado ""Pagamento Pendente"" não é visível para os clientes. 
 "You have installed the Hyvä Checkout module, but not the Mollie Hyvä Checkout module. Please install this module to use Mollie with the Hyvä Checkout.","Instalou o módulo Hyvä Checkout, mas não o módulo Mollie Hyvä Checkout. Por favor, instale este módulo para utilizar o Mollie com o Hyvä Checkout."
 "You have no saved cards.","Não tem cartões guardados."
 "You must be logged in to revoke a saved card.","Tem de ter sessão iniciada para revogar um cartão guardado."
+"Your first name must contain at least two letters. Please update it and try again.","O seu nome próprio tem de conter pelo menos duas letras. Corrija-o e tente novamente."
+"Your last name must contain at least two letters. Please update it and try again.","O seu apelido tem de conter pelo menos duas letras. Corrija-o e tente novamente."
 "Your order has already been paid.","A sua encomenda já foi paga."
 "Your payment link has expired.","A sua ligação de pagamento expirou."
 "Your payment was declined. Please select another payment method.","O seu pagamento foi recusado. Selecione outro método de pagamento."
