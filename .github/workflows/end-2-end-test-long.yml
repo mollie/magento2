@@ -140,6 +140,23 @@ jobs:
         run: |
           docker compose -f .github/workflows/templates/docker-compose.yml logs magento > magento.log
 
+      - name: Dump tunnel logs
+        if: failure()
+        run: |
+          {
+            docker compose -f .github/workflows/templates/docker-compose.yml ps -a tunnel
+            docker inspect -f 'status={{.State.Status}} exit_code={{.State.ExitCode}} error="{{.State.Error}}" finished_at={{.State.FinishedAt}}' $(docker compose -f .github/workflows/templates/docker-compose.yml ps -a -q tunnel)
+            docker compose -f .github/workflows/templates/docker-compose.yml logs --timestamps tunnel
+          } > tunnel.log 2>&1 || true
+
+      - name: Upload tunnel logs
+        uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: E2E tunnel logs - ${{ matrix.PHP_VERSION }} - ${{ matrix.MAGENTO_VERSION }} - API ${{ matrix.NO_API_KEY_TEST }}
+          retention-days: 7
+          path: tunnel.log
+
       - name: Upload artifacts
         uses: actions/upload-artifact@v4
         if: always()
