@@ -509,6 +509,8 @@
 "You have installed the Hyvä Checkout module, but not the Mollie Hyvä Checkout module. Please install this module to use Mollie with the Hyvä Checkout.","Jūs įdiegėte Hyvä Atsiskaitymo modulį, bet ne Mollie Hyvä Atsiskaitymo modulį. Prašome įdiegti šį modulį, kad galėtumėte naudoti Mollie su Hyvä Checkout."
 "You have no saved cards.","Jūs neturite išsaugotų kortelių."
 "You must be logged in to revoke a saved card.","Norėdami atšaukti išsaugotą kortelę, turite būti prisijungęs."
+"Your first name must contain at least two letters. Please update it and try again.","Jūsų vardą turi sudaryti bent dvi raidės. Pataisykite jį ir bandykite dar kartą."
+"Your last name must contain at least two letters. Please update it and try again.","Jūsų pavardę turi sudaryti bent dvi raidės. Pataisykite ją ir bandykite dar kartą."
 "Your order has already been paid.","Jūsų užsakymas jau buvo apmokėtas."
 "Your payment link has expired.","Jūsų mokėjimo nuoroda baigė galioti."
 "Your payment was declined. Please select another payment method.","Jūsų mokėjimas buvo atmestas. Pasirinkite kitą mokėjimo būdą."

@@ -509,6 +509,8 @@
 "You have installed the Hyvä Checkout module, but not the Mollie Hyvä Checkout module. Please install this module to use Mollie with the Hyvä Checkout.","U heeft de Hyvä Checkout-module geïnstalleerd, maar niet de Mollie Hyvä Checkout-module. Installeer deze module om Mollie met de Hyvä Checkout te gebruiken."
 "You have no saved cards.","U heeft geen opgeslagen kaarten."
 "You must be logged in to revoke a saved card.","U moet ingelogd zijn om een opgeslagen kaart in te trekken."
+"Your first name must contain at least two letters. Please update it and try again.","Uw voornaam moet uit minimaal twee letters bestaan. Pas deze aan en probeer het opnieuw."
+"Your last name must contain at least two letters. Please update it and try again.","Uw achternaam moet uit minimaal twee letters bestaan. Pas deze aan en probeer het opnieuw."
 "Your order has already been paid.","Uw bestelling is al betaald."
 "Your payment link has expired.","Uw betaallink is verlopen."
 "Your payment was declined. Please select another payment method.","Uw betaling is geweigerd. Kies een andere betaalmethode."
