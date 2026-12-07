@@ -23,24 +23,37 @@ require([
         $resultModal.loader({texts: ''});
     }
 
+    /**
+     * @param{Object[]|String} result - Ajax request response data.
+     * @param{Object} $container - jQuery container element.
+     * @param{String} itemClass - css class for each log line.
+     */
+    function renderLogLinesAsText(result, $container, itemClass) {
+        var $output = $container.find('.result').empty();
+
+        if (!Array.isArray(result)) {
+            $output.text(result);
+            return;
+        }
+
+        var $list = $('<ul>');
+        result.forEach(function (line) {
+            $('<li>').addClass(itemClass)
+                .append($('<strong>').text(line.date))
+                .append($('<p>').text(line.msg))
+                .appendTo($list);
+        });
+
+        $output.append($list);
+    }
+
     var successHandlers = {
         /**
          * @param{Object[]} result - Ajax request response data.
          * @param{Object} $container - jQuery container element.
          */
         debug: function (result, $container) {
-
-            if (Array.isArray(result)) {
-
-                var lisHtml = result.map(function (err) {
-                    return '<li class="mm-mollie-result_debug-item"><strong>' + err.date + '</strong><p>' + err.msg + '</p></li>';
-                }).join('');
-
-                $container.find('.result').empty().append('<ul>' + lisHtml + '</ul>');
-            } else {
-
-                $container.find('.result').empty().append(result);
-            }
+            renderLogLinesAsText(result, $container, 'mm-mollie-result_debug-item');
         },
 
         /**
@@ -48,18 +61,7 @@ require([
          * @param{Object} $container - jQuery container element.
          */
         error: function (result, $container) {
-
-            if (Array.isArray(result)) {
-
-                var lisHtml = result.map(function (err) {
-                    return '<li class="mm-mollie-result_error-item"><strong>' + err.date + '</strong><p>' + err.msg + '</p></li>';
-                }).join('');
-
-                $container.find('.result').empty().append('<ul>' + lisHtml + '</ul>');
-            } else {
-
-                $container.find('.result').empty().append(result);
-            }
+            renderLogLinesAsText(result, $container, 'mm-mollie-result_error-item');
         },
 
         /**
