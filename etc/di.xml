@@ -120,6 +120,10 @@
         <plugin name="mollie_payment_add_subscription_data" type="Mollie\Payment\Plugin\Sales\AddRecurringData"/>
     </type>
 
+    <type name="Magento\Sales\Model\Order\CustomerAssignment">
+        <plugin name="mollie_lock_order_when_assigning_customer" type="Mollie\Payment\Plugin\Sales\Model\Order\LockOrderWhenAssigningCustomer"/>
+    </type>
+
     <type name="Magento\Sales\Api\OrderManagementInterface">
         <plugin name="mollie_order_management-plugin" type="Mollie\Payment\Plugin\Sales\Api\OrderManagementPlugin" />
     </type>
