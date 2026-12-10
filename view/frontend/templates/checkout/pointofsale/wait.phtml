@@ -41,6 +41,14 @@ require([
         'icon': '<?= $escaper->escapeUrl($block->getViewFileUrl('images/loader-1.gif')); ?>'
     }).loader('show');
 
+    function scheduleNextCheck() {
+        if (waitTime < 1000) {
+            waitTime += 100;
+        }
+
+        setTimeout(checkOrderStatus, waitTime);
+    }
+
     function checkOrderStatus() {
         storage.post(serviceUrl).done(function (response) {
             statusElement.style.display = 'block';
@@ -60,17 +68,15 @@ require([
                 return;
             }
 
-            if (waitTime < 1000) {
-                waitTime += 100;
-            }
-
-            setTimeout(checkOrderStatus, waitTime);
+            scheduleNextCheck();
         }).fail(function (error) {
             console.error('Received error: ', error);
 
             statusElement.style.display = 'none';
             errorElement.style.display = 'block';
             errorElement.innerHTML = __('Something went wrong while fetching order. Retrying...');
+
+            scheduleNextCheck();
         })
     }
 

@@ -63,8 +63,11 @@ class OrderLockService
             $order = $orderRepository->get($orderId);
 
             // Restore the transaction ID as it might not be set on the saved order yet.
-            // This is required further down the process.
-            $order->setMollieTransactionId($mollieTransactionId);
+            // This is required further down the process. When the original order has no transaction ID, it can be
+            // loaded before another request linked the transaction, so the stored value must be kept.
+            if ($mollieTransactionId !== null && $mollieTransactionId !== '') {
+                $order->setMollieTransactionId($mollieTransactionId);
+            }
 
             $result = $callback($order);
             $orderRepository->save($order);

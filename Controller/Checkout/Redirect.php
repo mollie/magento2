@@ -20,11 +20,11 @@ use Magento\Framework\Phrase;
 use Magento\Payment\Helper\Data;
 use Magento\Payment\Model\MethodInterface;
 use Magento\Sales\Api\Data\OrderInterface;
-use Magento\Sales\Api\OrderManagementInterface;
 use Magento\Sales\Api\OrderRepositoryInterface;
 use Magento\Sales\Model\Order;
 use Mollie\Payment\Api\PaymentTokenRepositoryInterface;
 use Mollie\Payment\Config;
+use Mollie\Payment\Exceptions\PaymentAborted;
 use Mollie\Payment\Model\Mollie;
 use Mollie\Payment\Service\Checkout\PaymentMethodMessages;
 use Mollie\Payment\Service\Mollie\FormatExceptionMessages;
@@ -39,7 +39,6 @@ class Redirect extends Action implements HttpGetActionInterface
         Context $context,
         protected Session $checkoutSession,
         protected Data $paymentHelper,
-        private readonly OrderManagementInterface $orderManagement,
         private readonly Config $config,
         private readonly PaymentTokenRepositoryInterface $paymentTokenRepository,
         private readonly OrderRepositoryInterface $orderRepository,
@@ -85,6 +84,13 @@ class Redirect extends Action implements HttpGetActionInterface
             return $this->getResponse()->setRedirect(
                 $this->redirectUrl->execute($methodInstance, $order),
             );
+        } catch (PaymentAborted $exception) {
+            $this->config->addTolog('info', sprintf(
+                'Order %s is already paid, not starting a new payment',
+                $order->getIncrementId(),
+            ));
+
+            return $this->_redirect('checkout/onepage/success');
         } catch (Exception $exception) {
             $errorMessage = $this->formatExceptionMessages->execute($exception, $methodInstance ?? null);
             $this->paymentMethodMessages->addError(new Phrase($errorMessage));
@@ -103,15 +109,15 @@ class Redirect extends Action implements HttpGetActionInterface
         }
 
         try {
-            $this->orderLockService->execute($order, function (OrderInterface $order) use ($message) {
-                $historyMessage = __('Canceled because an error occurred while redirecting the customer to Mollie');
-                if ($message) {
-                    $historyMessage .= ':<br>' . PHP_EOL . $message;
+            $this->orderLockService->execute($order, function (OrderInterface $order) use ($message): void {
+                if (!$order instanceof Order || !$this->isAwaitingPayment($order)) {
+                    $this->config->addToLog('info', sprintf('Order %s can not be canceled', $order->getIncrementId()));
+
+                    return;
                 }
 
-                $order->setState(Order::STATE_PENDING_PAYMENT);
-                $this->orderManagement->cancel((int) $order->getEntityId());
-                $order->addCommentToStatusHistory($order->getEntityId(), $historyMessage);
+                $order->cancel();
+                $order->addCommentToStatusHistory($this->getCancelComment($message));
 
                 $this->config->addToLog('info', sprintf('Canceled order %s', $order->getIncrementId()));
             });
@@ -119,6 +125,21 @@ class Redirect extends Action implements HttpGetActionInterface
             $message = sprintf('Cannot cancel order %s: %s', $order->getIncrementId(), $e->getMessage());
             $this->config->addToLog('error', $message);
         }
+    }
+
+    private function isAwaitingPayment(Order $order): bool
+    {
+        return $order->getState() !== Order::STATE_PROCESSING && $order->canCancel();
+    }
+
+    private function getCancelComment(string $message): string
+    {
+        $comment = (string) __('Canceled because an error occurred while redirecting the customer to Mollie');
+        if ($message === '') {
+            return $comment;
+        }
+
+        return $comment . ':<br>' . PHP_EOL . $message;
     }
 
     private function getOrder(): OrderInterface

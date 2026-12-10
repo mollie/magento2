@@ -53,6 +53,12 @@ class PaymentMethods
         'mollie_methods_wero',
     ];
 
+    public const METHODS_WITH_ISSUERS = [
+        'mollie_methods_giftcard',
+        'mollie_methods_kbc',
+        'mollie_methods_voucher',
+    ];
+
     public function __construct(
         private Config $config
     ) {}

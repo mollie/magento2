@@ -509,6 +509,8 @@
 "You have installed the Hyvä Checkout module, but not the Mollie Hyvä Checkout module. Please install this module to use Mollie with the Hyvä Checkout.","Zainstalowałeś moduł Hyvä Checkout, ale nie moduł Mollie Hyvä Checkout. Zainstaluj ten moduł, aby używać Mollie z Hyvä Checkout."
 "You have no saved cards.","Nie masz zapisanych kart."
 "You must be logged in to revoke a saved card.","Musisz być zalogowany, aby usunąć zapisaną kartę."
+"Your first name must contain at least two letters. Please update it and try again.","Twoje imię musi zawierać co najmniej dwie litery. Popraw je i spróbuj ponownie."
+"Your last name must contain at least two letters. Please update it and try again.","Twoje nazwisko musi zawierać co najmniej dwie litery. Popraw je i spróbuj ponownie."
 "Your order has already been paid.","Twoje zamówienie zostało opłacone."
 "Your payment link has expired.","Twój link do płatności wygasł."
 "Your payment was declined. Please select another payment method.","Twoja płatność została odrzucona. Wybierz inną metodę płatności."

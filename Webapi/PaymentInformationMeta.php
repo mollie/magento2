@@ -46,6 +46,13 @@ class PaymentInformationMeta implements PaymentInformationMetaInterface
 
     public function getIssuers(string $code): array
     {
+        if (
+            !in_array($code, PaymentMethods::METHODS_WITH_ISSUERS, true) ||
+            !$this->config->isMethodActive($code)
+        ) {
+            return [];
+        }
+
         $issuers = $this->getIssuers->execute($code, 'list');
         if ($issuers === null) {
             return [];

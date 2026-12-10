@@ -18,6 +18,7 @@ use Mollie\Payment\Model\Client\ProcessTransactionResponseFactory;
 use Mollie\Payment\Service\Mollie\MollieApiClient;
 use Mollie\Payment\Service\Mollie\Order\GetTransactionId;
 use Mollie\Payment\Service\Mollie\Order\ResolvePaymentId;
+use Throwable;
 
 class ProcessTransactionFake extends ProcessTransaction
 {
@@ -26,6 +27,11 @@ class ProcessTransactionFake extends ProcessTransaction
     private ProcessTransactionResponseFactory $processTransactionResponseFactory;
 
     private int $timesCalled = 0;
+
+    /**
+     * @var Throwable[]
+     */
+    private array $failures = [];
 
     public function __construct(
         ProcessTransactionResponseFactory $processTransactionResponseFactory,
@@ -52,6 +58,15 @@ class ProcessTransactionFake extends ProcessTransaction
         $this->shouldCallParent = false;
     }
 
+    /**
+     * Every given failure is thrown once, after the real processing has been done. That is the moment a database
+     * deadlock hits in production: the work is done, but the transaction is lost.
+     */
+    public function failNextCallsWith(Throwable ...$failures): void
+    {
+        $this->failures = $failures;
+    }
+
     public function getTimesCalled(): int
     {
         return $this->timesCalled;
@@ -60,6 +75,13 @@ class ProcessTransactionFake extends ProcessTransaction
     public function execute(OrderInterface $magentoOrder, string $type = 'webhook'): ProcessTransactionResponse
     {
         $this->timesCalled++;
+
+        $failure = array_shift($this->failures);
+        if ($failure !== null) {
+            parent::execute($magentoOrder, $type);
+
+            throw $failure;
+        }
 
         if ($this->shouldCallParent) {
             return parent::execute($magentoOrder, $type);

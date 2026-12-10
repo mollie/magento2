@@ -57,6 +57,29 @@ class OrderLockServiceTest extends IntegrationTestCase
     }
 
     /**
+     * Two requests for the same order can overlap. The second one loaded the order before the first one linked
+     * the Mollie transaction to it, so its copy of the order has no transaction ID yet.
+     *
+     * @magentoDataFixture Magento/Sales/_files/order.php
+     * @return void
+     */
+    public function testUsesTheStoredTransactionIdWhenTheOriginalOrderWasLoadedBeforeItWasLinked(): void
+    {
+        $outdatedOrder = $this->loadOrderById('100000001');
+        $this->linkTransactionInAnotherRequest($outdatedOrder, 'tr_linked_by_first_request');
+
+        /** @var OrderLockService $instance */
+        $instance = $this->objectManager->create(OrderLockService::class);
+
+        $transactionId = $instance->execute(
+            $outdatedOrder,
+            fn (OrderInterface $order): ?string => $order->getMollieTransactionId(),
+        );
+
+        $this->assertSame('tr_linked_by_first_request', $transactionId);
+    }
+
+    /**
      * @magentoDataFixture Magento/Sales/_files/order.php
      * @magentoDbIsolation disabled
      * @return void
@@ -140,6 +163,15 @@ class OrderLockServiceTest extends IntegrationTestCase
         $this->assertInstanceOf(LockWaitException::class, $exception);
         $this->assertFalse($instance->isLocked($order));
         $this->assertSame($transactionLevelBefore, $this->getSalesConnection()->getTransactionLevel());
+    }
+
+    private function linkTransactionInAnotherRequest(OrderInterface $order, string $transactionId): void
+    {
+        $this->getSalesConnection()->update(
+            $this->objectManager->get(ResourceConnection::class)->getTableName('sales_order'),
+            ['mollie_transaction_id' => $transactionId],
+            ['entity_id = ?' => (int)$order->getEntityId()]
+        );
     }
 
     private function captureException(callable $callable): ?Throwable

@@ -509,6 +509,8 @@
 "You have installed the Hyvä Checkout module, but not the Mollie Hyvä Checkout module. Please install this module to use Mollie with the Hyvä Checkout.","Telepítette a Hyvä Checkout modult, de nem telepítette a Mollie Hyvä Checkout modult. Telepítse ezt a modult a Mollie és a Hyvä Checkout együttes használatához."
 "You have no saved cards.","Nincsenek mentett kártyái."
 "You must be logged in to revoke a saved card.","Mentett kártya visszavonásához be kell jelentkeznie."
+"Your first name must contain at least two letters. Please update it and try again.","A keresztnevének legalább két betűt kell tartalmaznia. Kérjük, javítsa ki, és próbálja újra."
+"Your last name must contain at least two letters. Please update it and try again.","A vezetéknevének legalább két betűt kell tartalmaznia. Kérjük, javítsa ki, és próbálja újra."
 "Your order has already been paid.","A rendelése már ki van fizetve."
 "Your payment link has expired.","A fizetési link lejárt."
 "Your payment was declined. Please select another payment method.","A fizetését elutasították. Kérjük, válasszon másik fizetési módot."

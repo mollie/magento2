@@ -36,6 +36,11 @@ export default class CheckoutPaymentPage {
     await page.locator('.payment-method._active [name="issuer"]').first().check();
   }
 
+  async selectFirstAvailableTerminal(page) {
+    await page.locator('.payment-method._active [name="terminal"]').first().waitFor({ state: 'visible' });
+    await page.locator('.payment-method._active [name="terminal"]').first().check();
+  }
+
   async pressPlaceOrderButton(page) {
     await page.click('.payment-method._active .action.primary.checkout');
   }
