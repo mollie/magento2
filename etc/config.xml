@@ -810,7 +810,8 @@
                 <can_edit>1</can_edit>
             </mollie_methods_twint>
             <mollie_methods_vipps>
-                <active>1</active>
+                <!-- Not controlled by the Methods API, so disabled by default -->
+                <active>0</active>
                 <model>Mollie\Payment\Model\Methods\Vipps</model>
                 <title>Vipps</title>
                 <payment_description>{ordernumber}</payment_description>
