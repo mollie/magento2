@@ -10,6 +10,7 @@ namespace Mollie\Payment\Test\Integration\GraphQL\Resolver\General;
 
 use Exception;
 use Magento\PageCache\Model\Cache\Type;
+use Mollie\Api\Fake\FakeResponseLoader;
 use Mollie\Api\Fake\MockMollieClient;
 use Mollie\Api\Fake\MockResponse;
 use Mollie\Api\Http\Data\Money;
@@ -20,6 +21,7 @@ use Mollie\Api\MollieApiClient;
 use Mollie\Api\Resources\Method;
 use Mollie\Payment\Test\Fakes\Service\Mollie\FakeMollieApiClient;
 use Mollie\Payment\Test\Integration\GraphQLTestCase;
+use PHPUnit\Framework\Attributes\DataProvider;
 use stdClass;
 use Zend_Cache;
 
@@ -125,7 +127,7 @@ class MolliePaymentMethodsTest extends GraphQLTestCase
         ');
 
         $client->assertSent(function (PendingRequest $request): bool {
-            return $request->getRequest()->query()->get('includeWallets') === 'applepay,googlepay';
+            return $request->getRequest()->query()->get('includeWallets') === 'applepay,googlepay,vipps,mobilepay';
         });
     }
 
@@ -145,16 +147,51 @@ class MolliePaymentMethodsTest extends GraphQLTestCase
         ');
 
         $client->assertSent(function (PendingRequest $request): bool {
-            return $request->getRequest()->query()->get('includeWallets') === 'applepay,googlepay';
+            return $request->getRequest()->query()->get('includeWallets') === 'applepay,googlepay,vipps,mobilepay';
         });
     }
 
-    private function fakeMollieApiClient(): MockMollieClient
+    public static function vippsCurrencies(): array
+    {
+        return [
+            'norwegian krone is supported' => ['NOK', true],
+            'swiss franc is not supported' => ['CHF', false],
+        ];
+    }
+
+    /**
+     * @dataProvider vippsCurrencies
+     * @magentoConfigFixture default_store payment/mollie_methods_vipps/active 1
+     */
+    #[DataProvider('vippsCurrencies')]
+    public function testOnlyReturnsVippsForTheCurrenciesItSupports(string $currency, bool $isExpected): void
+    {
+        $this->cleanCache();
+        $this->fakeMollieApiClient(MockResponse::ok(str_replace(
+            '"creditcard"',
+            '"vipps"',
+            FakeResponseLoader::load('method-list'),
+        )));
+
+        $result = $this->graphQlQuery('
+            query {
+                molliePaymentMethods(input: {amount: 34.00, currency: "' . $currency . '"}) {
+                    methods {
+                        code
+                    }
+                }
+            }
+        ')['molliePaymentMethods']['methods'];
+
+        $this->assertSame($isExpected, in_array('vipps', array_column($result, 'code'), true));
+    }
+
+    private function fakeMollieApiClient(?MockResponse $enabledMethods = null): MockMollieClient
     {
         $this->loadFakeEncryptor()->addReturnValue('', 'test_dummyapikeythatisvalidandislongenough');
 
         $client = MollieApiClient::fake([
-            GetEnabledMethodsRequest::class => MockResponse::ok('method-list'),
+            GetEnabledMethodsRequest::class => $enabledMethods ?? MockResponse::ok('method-list'),
             GetPaginatedTerminalsRequest::class => MockResponse::ok('terminal-list'),
         ]);
 

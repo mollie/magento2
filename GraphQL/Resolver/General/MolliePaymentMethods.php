@@ -13,8 +13,9 @@ use Magento\Framework\GraphQl\Query\ResolverInterface;
 use Magento\Framework\GraphQl\Schema\Type\ResolveInfo;
 use Magento\Quote\Api\Data\CartInterfaceFactory;
 use Mollie\Api\Resources\Method;
-use Mollie\Api\Types\MethodQuery;
+use Mollie\Payment\Service\Mollie\Wallets;
 use Mollie\Payment\Config;
+use Mollie\Payment\Service\Mollie\MethodCurrencies;
 use Mollie\Payment\Service\Mollie\MethodParameters;
 use Mollie\Payment\Service\Mollie\MollieApiClient;
 
@@ -24,7 +25,8 @@ class MolliePaymentMethods implements ResolverInterface
         private MollieApiClient $mollieApiClient,
         private MethodParameters $methodParameters,
         private CartInterfaceFactory $cartFactory,
-        private Config $config
+        private Config $config,
+        private MethodCurrencies $methodCurrencies
     ) {}
 
     /**
@@ -51,7 +53,10 @@ class MolliePaymentMethods implements ResolverInterface
         $methods = [];
         /** @var Method $method */
         foreach ($apiMethods as $method) {
-            if (!$this->config->isMethodActive($method->id, $storeId)) {
+            if (
+                !$this->config->isMethodActive($method->id, $storeId) ||
+                !$this->methodCurrencies->isSupported($method->id, $currency)
+            ) {
                 continue;
             }
 
@@ -81,7 +86,7 @@ class MolliePaymentMethods implements ResolverInterface
 
         if ($currency === null) {
             $available = $mollieApiClient->methods->allEnabled([
-                'includeWallets' => MethodQuery::WALLETS,
+                'includeWallets' => Wallets::SUPPORTED,
             ]);
             $available = array_filter((array) $available, function (Method $method): bool {
                 return $method->status == 'activated';
@@ -96,7 +101,7 @@ class MolliePaymentMethods implements ResolverInterface
                 'currency' => $currency,
             ],
             'resource' => 'orders',
-            'includeWallets' => MethodQuery::WALLETS,
+            'includeWallets' => Wallets::SUPPORTED,
         ];
 
         return (array) $mollieApiClient->methods->allActive(

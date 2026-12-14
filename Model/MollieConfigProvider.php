@@ -19,7 +19,7 @@ use Magento\Payment\Helper\Data;
 use Magento\Payment\Model\MethodInterface;
 use Magento\Quote\Api\Data\CartInterface;
 use Magento\Store\Model\StoreManagerInterface;
-use Mollie\Api\Types\MethodQuery;
+use Mollie\Payment\Service\Mollie\Wallets;
 use Mollie\Payment\Service\Mollie\Express\ExpressComponentsBeta;
 use Mollie\Payment\Config;
 use Mollie\Payment\Helper\General;
@@ -27,6 +27,7 @@ use Mollie\Payment\Service\Checkout\PaymentMethodMessages;
 use Mollie\Payment\Service\Mollie\ApplePay\SupportedNetworks;
 use Mollie\Payment\Service\Mollie\GetCustomerMandates;
 use Mollie\Payment\Service\Mollie\GetIssuers;
+use Mollie\Payment\Service\Mollie\MethodCurrencies;
 use Mollie\Payment\Service\Mollie\MethodParameters;
 use Mollie\Payment\Service\Mollie\MollieApiClient;
 use Mollie\Payment\Service\Mollie\PaymentMethods;
@@ -64,6 +65,7 @@ class MollieConfigProvider implements ConfigProviderInterface
         private CustomerSession $customerSession,
         private PaymentMethodMessages $paymentMethodMessages,
         private ExpressComponentsBeta $expressComponentsBeta,
+        private MethodCurrencies $methodCurrencies,
     )
     {
         foreach (PaymentMethods::METHODS as $code) {
@@ -100,7 +102,7 @@ class MollieConfigProvider implements ConfigProviderInterface
             $amount = $this->mollieHelper->getOrderAmountByQuote($cart);
             $parameters = [
                 'resource' => 'orders',
-                'includeWallets' => MethodQuery::WALLETS,
+                'includeWallets' => Wallets::SUPPORTED,
                 'billingCountry' => $cart->getBillingAddress()?->getCountry(),
             ];
 
@@ -114,6 +116,10 @@ class MollieConfigProvider implements ConfigProviderInterface
             $this->methodData = [];
             $apiMethods = $mollieApi->methods->allEnabled($this->methodParameters->enhance($parameters, $cart));
             foreach ($apiMethods as $method) {
+                if (!$this->methodCurrencies->isSupported($method->id, $amount['currency'])) {
+                    continue;
+                }
+
                 $methodId = 'mollie_methods_' . $method->id;
                 $this->methodData[$methodId] = [
                     'image' => $method->image->size2x,

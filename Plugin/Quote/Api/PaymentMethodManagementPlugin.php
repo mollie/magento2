@@ -14,11 +14,9 @@ use Magento\Quote\Api\PaymentMethodManagementInterface;
 use Mollie\Payment\Config;
 use Mollie\Payment\Model\Methods\GooglePay;
 use Mollie\Payment\Model\Methods\Pointofsale;
-use Mollie\Payment\Model\Methods\Vipps;
 use Mollie\Payment\Model\Mollie;
 use Mollie\Payment\Model\MollieConfigProvider;
 use Mollie\Payment\Service\Mollie\PointOfSaleAvailability;
-use Mollie\Payment\Service\Mollie\VippsAvailability;
 
 class PaymentMethodManagementPlugin
 {
@@ -26,8 +24,7 @@ class PaymentMethodManagementPlugin
         private Config $config,
         private MollieConfigProvider $mollieConfigProvider,
         private CartRepositoryInterface $cartRepository,
-        private PointOfSaleAvailability $pointOfSaleAvailability,
-        private VippsAvailability $vippsAvailability
+        private PointOfSaleAvailability $pointOfSaleAvailability
     ) {}
 
     public function afterGetList(PaymentMethodManagementInterface $subject, $result, $cartId)
@@ -49,10 +46,6 @@ class PaymentMethodManagementPlugin
 
             if ($method instanceof Pointofsale) {
                 return $this->pointOfSaleAvailability->isAvailable($cart);
-            }
-
-            if ($method instanceof Vipps) {
-                return $this->vippsAvailability->isAvailable($cart);
             }
 
             return array_key_exists($method->getCode(), $activeMethods);

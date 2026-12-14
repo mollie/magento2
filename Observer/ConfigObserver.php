@@ -13,14 +13,13 @@ use Magento\Framework\Event\Observer as EventObserver;
 use Magento\Framework\Event\ObserverInterface;
 use Magento\Framework\Message\ManagerInterface;
 use Mollie\Api\Resources\Method;
-use Mollie\Api\Types\MethodQuery;
+use Mollie\Payment\Service\Mollie\Wallets;
 use Mollie\Payment\Config;
 use Mollie\Payment\Helper\General as MollieHelper;
 use Mollie\Payment\Model\Methods\Directdebit;
 use Mollie\Payment\Model\Methods\Expresscomponents;
 use Mollie\Payment\Model\Methods\GooglePay;
 use Mollie\Payment\Model\Methods\Pointofsale;
-use Mollie\Payment\Model\Methods\Vipps;
 use Mollie\Payment\Service\Mollie\MollieApiClient;
 
 /**
@@ -76,7 +75,7 @@ class ConfigObserver implements ObserverInterface
 
         try {
             $apiMethods = $this->mollieApiClient->loadByStore($storeId)->methods->allEnabled([
-                'includeWallets' => MethodQuery::WALLETS,
+                'includeWallets' => Wallets::SUPPORTED,
             ]);
         } catch (Exception $e) {
             $this->mollieHelper->addTolog('error', $e->getMessage());
@@ -101,13 +100,7 @@ class ConfigObserver implements ObserverInterface
         }
 
         $disabledMethods = [];
-        $doNotCheckMethods = [
-            Pointofsale::CODE,
-            Directdebit::CODE,
-            GooglePay::CODE,
-            Expresscomponents::CODE,
-            Vipps::CODE,
-        ];
+        $doNotCheckMethods = [Pointofsale::CODE, Directdebit::CODE, GooglePay::CODE, Expresscomponents::CODE];
         foreach ($activeMethods as $method) {
             $code = $method['code'];
             if (!in_array('mollie_methods_' . $code, $doNotCheckMethods) && !isset($methods[$code])) {
