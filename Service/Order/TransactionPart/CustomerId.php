@@ -9,7 +9,10 @@ declare(strict_types=1);
 namespace Mollie\Payment\Service\Order\TransactionPart;
 
 use Magento\Customer\Api\CustomerRepositoryInterface;
+use Magento\Customer\Api\Data\CustomerInterface;
 use Magento\Sales\Api\Data\OrderInterface;
+use Mollie\Payment\Api\Data\MollieCustomerInterfaceFactory;
+use Mollie\Payment\Api\MollieCustomerRepositoryInterface;
 use Mollie\Payment\Config;
 use Mollie\Payment\Model\Api;
 use Mollie\Payment\Service\Order\OrderContainsSubscriptionProduct;
@@ -21,7 +24,9 @@ class CustomerId implements TransactionPartInterface
         private Api $api,
         private CustomerRepositoryInterface $customerRepository,
         private Config $config,
-        private OrderContainsSubscriptionProduct $orderContainsSubscriptionProduct
+        private OrderContainsSubscriptionProduct $orderContainsSubscriptionProduct,
+        private MollieCustomerRepositoryInterface $mollieCustomerRepository,
+        private MollieCustomerInterfaceFactory $mollieCustomerFactory,
     ) {}
 
     public function process(OrderInterface $order, array $transaction): array
@@ -44,10 +49,10 @@ class CustomerId implements TransactionPartInterface
             return $attribute;
         }
 
-        return $this->getCustomerIdFromMollie($order);
+        return $this->getCustomerIdFromMollie($order, $customer);
     }
 
-    private function getCustomerIdFromMollie(OrderInterface $order): string
+    private function getCustomerIdFromMollie(OrderInterface $order, CustomerInterface $customer): string
     {
         $this->api->load(storeId($order->getStoreId()));
         $mollieCustomer = $this->api->customers->create([
@@ -55,11 +60,16 @@ class CustomerId implements TransactionPartInterface
             'email' => $order->getCustomerEmail(),
         ]);
 
-        $customer = $this->customerRepository->getById($order->getCustomerId());
-        if ($customer->getExtensionAttributes()) {
-            $customer->getExtensionAttributes()->setMollieCustomerId($mollieCustomer->id);
-            $this->customerRepository->save($customer);
+        // Store the id in Mollie's own table directly. Saving the customer through the customer repository
+        // would also re-save (and re-validate) all addresses and trigger every customer/address save observer.
+        $model = $this->mollieCustomerRepository->getByCustomer($customer);
+        if ($model === null) {
+            $model = $this->mollieCustomerFactory->create();
+            $model->setCustomerId((int)$customer->getId());
         }
+
+        $model->setMollieCustomerId($mollieCustomer->id);
+        $this->mollieCustomerRepository->save($model);
 
         return $mollieCustomer->id;
     }
