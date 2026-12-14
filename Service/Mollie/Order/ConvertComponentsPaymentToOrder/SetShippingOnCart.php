@@ -12,6 +12,7 @@ use Magento\Framework\Exception\LocalizedException;
 use Magento\Quote\Api\Data\CartInterface;
 use Magento\Quote\Model\Quote\Address\Rate;
 use Magento\Quote\Model\Quote\Address\RateFactory;
+use Magento\Tax\Model\Calculation as TaxCalculation;
 use Magento\Tax\Model\Config as TaxConfig;
 use Mollie\Api\Resources\Payment;
 use stdClass;
@@ -23,6 +24,7 @@ class SetShippingOnCart
     public function __construct(
         private readonly RateFactory $rateFactory,
         private readonly TaxConfig $taxConfig,
+        private readonly TaxCalculation $taxCalculation,
     ) {}
 
     public function execute(CartInterface $baseCart, CartInterface $cart, Payment $payment): void
@@ -83,10 +85,34 @@ class SetShippingOnCart
             return false;
         }
 
-        $rate->setPrice($line->totalAmount->value);
+        $rate->setPrice($this->getRatePriceForPaidAmount($cart, (float)$line->totalAmount->value));
         $address->setShippingMethod($reference);
 
         return true;
+    }
+
+    /**
+     * Mollie charged the tax inclusive price of the shipping option, while a rate price follows the shipping tax
+     * configuration. With prices excluding tax the shipping VAT is taken out of the paid amount again, or the
+     * totals would add tax on top of what the customer already paid and the order would no longer match the
+     * payment, which leaves it in pending payment forever.
+     */
+    private function getRatePriceForPaidAmount(CartInterface $cart, float $paidInclTax): float
+    {
+        $storeId = storeId($cart->getStoreId());
+        if ($this->taxConfig->shippingPriceIncludesTax($storeId)) {
+            return $paidInclTax;
+        }
+
+        $request = $this->taxCalculation->getRateRequest(
+            $cart->getShippingAddress(),
+            $cart->getBillingAddress(),
+            $cart->getCustomerTaxClassId(),
+            $storeId,
+        );
+        $request->setData('product_class_id', $this->taxConfig->getShippingTaxClass($storeId));
+
+        return $paidInclTax / (1 + ((float)$this->taxCalculation->getRate($request) / 100));
     }
 
     private function addExpressShippingRate(CartInterface $baseCart, CartInterface $cart, stdClass $line): void
