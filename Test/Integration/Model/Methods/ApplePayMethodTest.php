@@ -26,12 +26,7 @@ class ApplePayMethodTest extends AbstractTestMethod
     public function testTheIncludeWalletsParameterIsUsed(): void
     {
         $client = MollieApiClient::fake([
-            GetEnabledMethodsRequest::class => function (PendingRequest $request): MockResponse {
-                $this->assertTrue($request->getRequest()->query()->has('includeWallets'));
-                $this->assertEquals('applepay,googlepay', $request->getRequest()->query()->get('includeWallets'));
-
-                return MockResponse::ok('method-list');
-            },
+            GetEnabledMethodsRequest::class => MockResponse::ok('method-list'),
         ]);
 
         $mollieHelperMock = $this->createMock(General::class);
@@ -47,5 +42,9 @@ class ApplePayMethodTest extends AbstractTestMethod
             'mollieHelper' => $mollieHelperMock,
         ]);
         $instance->getActiveMethods();
+
+        $client->assertSent(function (PendingRequest $request): bool {
+            return $request->getRequest()->query()->get('includeWallets') === 'applepay,googlepay,vipps,mobilepay';
+        });
     }
 }

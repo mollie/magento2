@@ -20,6 +20,7 @@ class SwitchedPaymentMethod
         'klarnapaylater' => 'klarna',
         'klarnapaynow' => 'klarna',
         'klarnasliceit' => 'klarna',
+        'vipps' => 'creditcard',
     ];
 
     public function execute(string $selectedMethodCode, ?string $mollieMethod): ?string
