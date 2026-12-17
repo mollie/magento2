@@ -12,6 +12,7 @@ use Mollie\Api\MollieApiClient;
 use Mollie\Api\Resources\Payment;
 use Mollie\Api\Resources\Refund;
 use Mollie\Api\Resources\RefundCollection;
+use Mollie\Api\Types\RefundStatus;
 use stdClass;
 
 class PaymentWithRefundsFake extends Payment
@@ -26,10 +27,15 @@ class PaymentWithRefundsFake extends Payment
         parent::__construct(new MollieApiClient());
     }
 
-    public function withRefund(string $id, float $amount, string $currency = 'EUR'): self
-    {
+    public function withRefund(
+        string $id,
+        float $amount,
+        string $currency = 'EUR',
+        string $status = RefundStatus::REFUNDED,
+    ): self {
         $refund = new Refund($this->connector);
         $refund->id = $id;
+        $refund->status = $status;
         $refund->amount = new stdClass();
         $refund->amount->value = number_format($amount, 2, '.', '');
         $refund->amount->currency = $currency;
