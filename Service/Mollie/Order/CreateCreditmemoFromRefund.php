@@ -23,7 +23,10 @@ class CreateCreditmemoFromRefund
         private readonly Registry $registry
     ) {}
 
-    public function execute(OrderInterface $order, InvoiceInterface $invoice, Refund $refund): void
+    /**
+     * @return bool False when Magento does not allow a credit memo for this order (e.g. it is closed).
+     */
+    public function execute(OrderInterface $order, InvoiceInterface $invoice, Refund $refund): bool
     {
         $qtys = [];
         foreach ($order->getAllItems() as $item) {
@@ -43,7 +46,7 @@ class CreateCreditmemoFromRefund
         $creditmemo = $this->creditmemoLoader->load();
 
         if (!$creditmemo) {
-            return;
+            return false;
         }
 
         $creditmemo->getOrder()->getPayment()->setTransactionId($refund->id);
@@ -60,5 +63,7 @@ class CreateCreditmemoFromRefund
         );
 
         $this->creditmemoService->refund($creditmemo, false);
+
+        return true;
     }
 }

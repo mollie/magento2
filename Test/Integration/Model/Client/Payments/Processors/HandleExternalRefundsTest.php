@@ -12,6 +12,8 @@ use Magento\Sales\Api\Data\CreditmemoCommentInterface;
 use Magento\Sales\Api\Data\OrderInterface;
 use Magento\Sales\Api\Data\OrderStatusHistoryInterface;
 use Magento\Sales\Api\OrderRepositoryInterface;
+use Magento\Sales\Model\Order;
+use Mollie\Payment\Logger\MollieLogger;
 use Mollie\Payment\Model\Client\Payments\Processors\HandleExternalRefunds;
 use Mollie\Payment\Model\Client\ProcessTransactionResponse;
 use Mollie\Payment\Test\Fakes\Api\Resources\PaymentWithRefundsFake;
@@ -133,21 +135,90 @@ class HandleExternalRefundsTest extends IntegrationTestCase
         $this->assertCount(1, $this->getCommentsMentioning($freshOrder, 're_external_456'));
     }
 
-    private function loadPreparedOrder(): OrderInterface
+    /**
+     * @magentoDataFixture Magento/Sales/_files/invoice.php
+     */
+    public function testAddsAnOrderCommentWhenNoCreditmemoCanBeCreatedForAClosedOrder(): void
+    {
+        $order = $this->loadPreparedOrder(Order::STATE_CLOSED);
+        $payment = (new PaymentWithRefundsFake())->withRefund('re_external_123', 10);
+
+        $this->processRefunds($order, $payment);
+
+        $freshOrder = $this->loadOrder($order->getIncrementId());
+        $this->assertSame(0, $freshOrder->getCreditmemosCollection()->getSize());
+        $comments = $this->getCommentsMentioning($freshOrder, 're_external_123');
+        $this->assertCount(1, $comments);
+        $this->assertStringContainsString('could not be created', (string) $comments[0]->getComment());
+        $this->assertStringContainsString('manually', (string) $comments[0]->getComment());
+    }
+
+    /**
+     * @magentoDataFixture Magento/Sales/_files/invoice.php
+     */
+    public function testAddsTheClosedOrderCommentOnlyOnceWhenThePaymentIsProcessedAgain(): void
+    {
+        $order = $this->loadPreparedOrder(Order::STATE_CLOSED);
+        $payment = (new PaymentWithRefundsFake())
+            ->withRefund('re_external_123', 10)
+            ->withRefund('re_external_456', 5);
+
+        $this->processRefunds($order, $payment);
+        $this->processRefunds($this->loadOrder($order->getIncrementId()), $payment);
+
+        $freshOrder = $this->loadOrder($order->getIncrementId());
+        $this->assertSame(0, $freshOrder->getCreditmemosCollection()->getSize());
+        $this->assertCount(1, $this->getCommentsMentioning($freshOrder, 're_external_123'));
+        $this->assertCount(1, $this->getCommentsMentioning($freshOrder, 're_external_456'));
+    }
+
+    /**
+     * @magentoDataFixture Magento/Sales/_files/invoice.php
+     * @magentoConfigFixture current_store payment/mollie_general/debug 0
+     */
+    public function testLogsAnErrorForAClosedOrderEvenWhenDebugModeIsDisabled(): void
+    {
+        $order = $this->loadPreparedOrder(Order::STATE_CLOSED);
+        $payment = (new PaymentWithRefundsFake())->withRefund('re_external_123', 10);
+
+        $logged = [];
+        $logger = $this->createMock(MollieLogger::class);
+        $logger->expects($this->once())
+            ->method('addErrorLog')
+            ->willReturnCallback(function (string $type, array $data) use (&$logged): void {
+                $logged = $data;
+            });
+
+        $this->processRefunds($order, $payment, $logger);
+
+        $this->assertSame('re_external_123', $logged['refund_id']);
+        $this->assertSame($order->getIncrementId(), $logged['order']);
+        $this->assertSame(Order::STATE_CLOSED, $logged['order_state']);
+    }
+
+    private function loadPreparedOrder(?string $state = null): OrderInterface
     {
         $order = $this->loadOrder('100000001');
         $order->setBaseCurrencyCode('EUR');
         $order->setOrderCurrencyCode('EUR');
         $order->setMollieTransactionId('tr_external_refunds');
+        if ($state !== null) {
+            $order->setState($state);
+            $order->setStatus($state);
+        }
 
         $this->objectManager->get(OrderRepositoryInterface::class)->save($order);
 
         return $order;
     }
 
-    private function processRefunds(OrderInterface $order, PaymentWithRefundsFake $payment): void
-    {
-        $this->objectManager->create(HandleExternalRefunds::class)->process(
+    private function processRefunds(
+        OrderInterface $order,
+        PaymentWithRefundsFake $payment,
+        ?MollieLogger $logger = null,
+    ): void {
+        $arguments = $logger ? ['logger' => $logger] : [];
+        $this->objectManager->create(HandleExternalRefunds::class, $arguments)->process(
             $order,
             $payment,
             'webhook',

@@ -348,6 +348,7 @@
 "Redirect to checkout (shipping)","Weiterleitung zur Kasse (Versand)"
 "Redirect user when redirect fails","Benutzer umleiten, wenn die Weiterleitung fehlschlägt"
 "Refund %1 of %2 was made outside Magento, possibly through the Mollie Dashboard. No credit memo was created.","Rückerstattung %1 über %2 wurde außerhalb von Magento erstellt, möglicherweise über das Mollie-Dashboard. Es wurde keine Gutschrift angelegt."
+"Refund %1 of %2 was made outside Magento, possibly through the Mollie Dashboard, but a credit memo could not be created because Magento does not allow a credit memo for this order (state: %3). Please reconcile this refund manually.","Die Rückerstattung %1 über %2 wurde außerhalb von Magento durchgeführt, möglicherweise über das Mollie Dashboard, aber es konnte keine Gutschrift erstellt werden, da Magento für diese Bestellung keine Gutschrift zulässt (Status: %3). Bitte gleichen Sie diese Rückerstattung manuell ab."
 "Refund for order %1","Rückerstattung für Bestellung %1"
 "Reload","Neu laden"
 "Remove saved card","Gespeicherte Karte entfernen"

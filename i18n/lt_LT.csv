@@ -348,6 +348,7 @@
 "Redirect to checkout (shipping)","Nukreipti į atsiskaitymą (pristatymas)"
 "Redirect user when redirect fails","Nukreipti vartotoją, kai nukreipimas nepavyksta"
 "Refund %1 of %2 was made outside Magento, possibly through the Mollie Dashboard. No credit memo was created.","Grąžinimas %1, kurio suma %2, buvo atliktas ne Magento, tikriausiai per Mollie valdymo skydelį. Kreditinė sąskaita nebuvo sukurta."
+"Refund %1 of %2 was made outside Magento, possibly through the Mollie Dashboard, but a credit memo could not be created because Magento does not allow a credit memo for this order (state: %3). Please reconcile this refund manually.","Grąžinimas %1, kurio suma %2, buvo atliktas už Magento ribų, galbūt per Mollie Dashboard, tačiau kreditinės sąskaitos sukurti nepavyko, nes Magento neleidžia kreditinės sąskaitos šiam užsakymui (būsena: %3). Suderinkite šį grąžinimą rankiniu būdu."
 "Refund for order %1","Grąžinti užsakymui %1"
 "Reload","Perkrauti"
 "Remove saved card","Pašalinti išsaugotą kortelę"

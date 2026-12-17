@@ -348,6 +348,7 @@
 "Redirect to checkout (shipping)","Novirzīt uz norēķiniem (piegāde)"
 "Redirect user when redirect fails","Novirzīt lietotāju, ja novirzīšana neizdodas"
 "Refund %1 of %2 was made outside Magento, possibly through the Mollie Dashboard. No credit memo was created.","Atmaksa %1 par summu %2 tika veikta ārpus Magento, iespējams, izmantojot Mollie vadības paneli. Kredītrēķins netika izveidots."
+"Refund %1 of %2 was made outside Magento, possibly through the Mollie Dashboard, but a credit memo could not be created because Magento does not allow a credit memo for this order (state: %3). Please reconcile this refund manually.","Atmaksa %1 par %2 tika veikta ārpus Magento, iespējams, izmantojot Mollie Dashboard, taču kredītrēķinu nevarēja izveidot, jo Magento neatļauj kredītrēķinu šim pasūtījumam (stāvoklis: %3). Lūdzu, saskaņojiet šo atmaksu manuāli."
 "Refund for order %1","Atmaksa par pasūtījumu %1"
 "Reload","Pārlādēt"
 "Remove saved card","Noņemt saglabāto karti"
