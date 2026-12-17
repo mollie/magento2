@@ -348,6 +348,7 @@
 "Redirect to checkout (shipping)","Beina aftur að greiðslusíðu (sending)"
 "Redirect user when redirect fails","Endurbeina notanda þegar endurbeining mistekst"
 "Refund %1 of %2 was made outside Magento, possibly through the Mollie Dashboard. No credit memo was created.","Endurgreiðsla %1 að upphæð %2 var gerð utan Magento, mögulega í gegnum Mollie stjórnborðið. Enginn kreditreikningur var búinn til."
+"Refund %1 of %2 was made outside Magento, possibly through the Mollie Dashboard, but a credit memo could not be created because Magento does not allow a credit memo for this order (state: %3). Please reconcile this refund manually.","Endurgreiðsla %1 að upphæð %2 var gerð utan Magento, hugsanlega í gegnum Mollie Dashboard, en ekki var hægt að búa til kreditreikning því Magento leyfir ekki kreditreikning fyrir þessa pöntun (staða: %3). Vinsamlegast stemmdu þessa endurgreiðslu af handvirkt."
 "Refund for order %1","Endurgreiðsla fyrir pöntun %1"
 "Reload","Endurhlaða"
 "Remove saved card","Fjarlægja vistað kort"

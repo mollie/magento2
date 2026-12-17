@@ -348,6 +348,7 @@
 "Redirect to checkout (shipping)","Omdiriger til utsjekking (frakt)"
 "Redirect user when redirect fails","Omdiriger bruker når omdirigering mislykkes"
 "Refund %1 of %2 was made outside Magento, possibly through the Mollie Dashboard. No credit memo was created.","Refusjon %1 på %2 ble utført utenfor Magento, muligens via Mollie Dashboard. Ingen kreditnota ble opprettet."
+"Refund %1 of %2 was made outside Magento, possibly through the Mollie Dashboard, but a credit memo could not be created because Magento does not allow a credit memo for this order (state: %3). Please reconcile this refund manually.","Refusjon %1 på %2 ble utført utenfor Magento, muligens via Mollie Dashboard, men en kreditnota kunne ikke opprettes fordi Magento ikke tillater en kreditnota for denne ordren (tilstand: %3). Avstem denne refusjonen manuelt."
 "Refund for order %1","Refusjon for bestilling %1"
 "Reload","Last inn på nytt"
 "Remove saved card","Fjern lagret kort"

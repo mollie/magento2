@@ -348,6 +348,7 @@
 "Redirect to checkout (shipping)","Redirect to checkout (shipping)"
 "Redirect user when redirect fails","Redirect user when redirect fails"
 "Refund %1 of %2 was made outside Magento, possibly through the Mollie Dashboard. No credit memo was created.","Refund %1 of %2 was made outside Magento, possibly through the Mollie Dashboard. No credit memo was created."
+"Refund %1 of %2 was made outside Magento, possibly through the Mollie Dashboard, but a credit memo could not be created because Magento does not allow a credit memo for this order (state: %3). Please reconcile this refund manually.","Refund %1 of %2 was made outside Magento, possibly through the Mollie Dashboard, but a credit memo could not be created because Magento does not allow a credit memo for this order (state: %3). Please reconcile this refund manually."
 "Refund for order %1","Refund for order %1"
 "Reload","Reload"
 "Remove saved card","Remove saved card"

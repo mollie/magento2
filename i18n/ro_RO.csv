@@ -348,6 +348,7 @@
 "Redirect to checkout (shipping)","Redirecționare la checkout (livrare)"
 "Redirect user when redirect fails","Redirecționați utilizatorul atunci când redirecționarea eșuează"
 "Refund %1 of %2 was made outside Magento, possibly through the Mollie Dashboard. No credit memo was created.","Rambursarea %1 în valoare de %2 a fost efectuată în afara Magento, posibil prin Panoul de control Mollie. Nu a fost creată nicio notă de credit."
+"Refund %1 of %2 was made outside Magento, possibly through the Mollie Dashboard, but a credit memo could not be created because Magento does not allow a credit memo for this order (state: %3). Please reconcile this refund manually.","Rambursarea %1 în valoare de %2 a fost efectuată în afara Magento, posibil prin Mollie Dashboard, dar nu s-a putut crea o notă de credit deoarece Magento nu permite o notă de credit pentru această comandă (stare: %3). Vă rugăm să reconciliați manual această rambursare."
 "Refund for order %1","Rambursare pentru comanda %1"
 "Reload","Reîncărcați"
 "Remove saved card","Eliminați cardul salvat"
