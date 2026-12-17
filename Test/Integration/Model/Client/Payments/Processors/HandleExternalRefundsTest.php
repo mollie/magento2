@@ -12,10 +12,12 @@ use Magento\Sales\Api\Data\CreditmemoCommentInterface;
 use Magento\Sales\Api\Data\OrderInterface;
 use Magento\Sales\Api\Data\OrderStatusHistoryInterface;
 use Magento\Sales\Api\OrderRepositoryInterface;
+use Mollie\Api\Types\RefundStatus;
 use Mollie\Payment\Model\Client\Payments\Processors\HandleExternalRefunds;
 use Mollie\Payment\Model\Client\ProcessTransactionResponse;
 use Mollie\Payment\Test\Fakes\Api\Resources\PaymentWithRefundsFake;
 use Mollie\Payment\Test\Integration\IntegrationTestCase;
+use PHPUnit\Framework\Attributes\DataProvider;
 
 class HandleExternalRefundsTest extends IntegrationTestCase
 {
@@ -131,6 +133,91 @@ class HandleExternalRefundsTest extends IntegrationTestCase
         $freshOrder = $this->loadOrder($order->getIncrementId());
         $this->assertCount(1, $this->getCommentsMentioning($freshOrder, 're_external_123'));
         $this->assertCount(1, $this->getCommentsMentioning($freshOrder, 're_external_456'));
+    }
+
+    /**
+     * @magentoDataFixture Magento/Sales/_files/invoice.php
+     * @dataProvider notCompletedRefundStatusesProvider
+     */
+    #[DataProvider('notCompletedRefundStatusesProvider')]
+    public function testDoesNotCreateACreditmemoForAnExternalRefundThatIsNotCompleted(string $status): void
+    {
+        $order = $this->loadPreparedOrder();
+        $payment = (new PaymentWithRefundsFake())->withRefund('re_external_123', 10, 'EUR', $status);
+
+        $this->processRefunds($order, $payment);
+
+        $freshOrder = $this->loadOrder($order->getIncrementId());
+        $this->assertSame(0, $freshOrder->getCreditmemosCollection()->getSize());
+    }
+
+    /**
+     * @magentoDataFixture Magento/Sales/_files/invoice.php
+     */
+    public function testOnlyCreatesCreditmemosForTheCompletedRefundsWhenStatusesAreMixed(): void
+    {
+        $order = $this->loadPreparedOrder();
+        $payment = (new PaymentWithRefundsFake())
+            ->withRefund('re_external_failed', 7, 'EUR', RefundStatus::FAILED)
+            ->withRefund('re_external_123', 10, 'EUR', RefundStatus::REFUNDED)
+            ->withRefund('re_external_canceled', 3, 'EUR', RefundStatus::CANCELED)
+            ->withRefund('re_external_pending', 5, 'EUR', RefundStatus::PENDING)
+            ->withRefund('re_external_456', 4, 'EUR', RefundStatus::REFUNDED);
+
+        $this->processRefunds($order, $payment);
+
+        $this->assertCreditmemoBaseGrandTotals($order, [4.0, 10.0]);
+    }
+
+    /**
+     * @magentoDataFixture Magento/Sales/_files/invoice.php
+     * @magentoConfigFixture current_store payment/mollie_general/create_creditmemo_for_external_refunds 0
+     * @dataProvider notCompletedRefundStatusesProvider
+     */
+    #[DataProvider('notCompletedRefundStatusesProvider')]
+    public function testDoesNotAddACommentForAnExternalRefundThatIsNotCompletedWhenDisabled(string $status): void
+    {
+        $order = $this->loadPreparedOrder();
+        $payment = (new PaymentWithRefundsFake())->withRefund('re_external_123', 10, 'EUR', $status);
+
+        $this->processRefunds($order, $payment);
+
+        $freshOrder = $this->loadOrder($order->getIncrementId());
+        $this->assertCount(0, $this->getCommentsMentioning($freshOrder, 're_external_123'));
+    }
+
+    /**
+     * @magentoDataFixture Magento/Sales/_files/invoice.php
+     */
+    public function testCreatesTheCreditmemoOnceAPendingRefundIsCompleted(): void
+    {
+        $order = $this->loadPreparedOrder();
+
+        $this->processRefunds(
+            $order,
+            (new PaymentWithRefundsFake())->withRefund('re_external_123', 10, 'EUR', RefundStatus::PENDING),
+        );
+        $this->assertCreditmemoBaseGrandTotals($order, []);
+
+        $this->processRefunds(
+            $this->loadOrder($order->getIncrementId()),
+            (new PaymentWithRefundsFake())->withRefund('re_external_123', 10, 'EUR', RefundStatus::REFUNDED),
+        );
+        $this->assertCreditmemoBaseGrandTotals($order, [10.0]);
+    }
+
+    /**
+     * @return array<string, array{string}>
+     */
+    public static function notCompletedRefundStatusesProvider(): array
+    {
+        return [
+            'queued' => [RefundStatus::QUEUED],
+            'pending' => [RefundStatus::PENDING],
+            'processing' => [RefundStatus::PROCESSING],
+            'failed' => [RefundStatus::FAILED],
+            'canceled' => [RefundStatus::CANCELED],
+        ];
     }
 
     private function loadPreparedOrder(): OrderInterface
