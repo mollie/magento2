@@ -9,30 +9,25 @@ declare(strict_types=1);
 
 namespace Mollie\Payment\GraphQL\Resolver\Checkout;
 
-use Magento\Framework\Encryption\Encryptor;
 use Magento\Framework\GraphQl\Config\Element\Field;
 use Magento\Framework\GraphQl\Query\ResolverInterface;
 use Magento\Framework\GraphQl\Schema\Type\ResolveInfo;
 use Magento\Framework\ObjectManagerInterface;
 use Magento\Sales\Api\OrderRepositoryInterface;
 use Magento\SalesGraphQl\Model\Formatter\Order as OrderFormatter;
+use Mollie\Payment\Service\Order\OrderToken;
 
 class MollieCustomerOrder implements ResolverInterface
 {
     public function __construct(
-        private Encryptor $encryptor,
+        private OrderToken $orderToken,
         private OrderRepositoryInterface $orderRepository,
         private ObjectManagerInterface $objectManager
     ) {}
 
     public function resolve(Field $field, $context, ResolveInfo $info, ?array $value = null, ?array $args = null)
     {
-        $hash = $args['hash'];
-        // @phpcs:ignore Magento2.Functions.DiscouragedFunction.Discouraged
-        $decodedHash = base64_decode($hash);
-
-        $orderId = $this->encryptor->decrypt($decodedHash);
-        $order = $this->orderRepository->get($orderId);
+        $order = $this->orderRepository->get($this->orderToken->getOrderId($args['hash']));
 
         /**
          * This class exists from Magento 2.4.2, but we need to support lower versions too so use the Object Manager

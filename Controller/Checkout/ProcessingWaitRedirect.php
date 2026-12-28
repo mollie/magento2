@@ -13,13 +13,13 @@ use Magento\Checkout\Model\Session;
 use Magento\Framework\App\Action\HttpGetActionInterface;
 use Magento\Framework\App\RequestInterface;
 use Magento\Framework\App\ResponseInterface;
-use Magento\Framework\Encryption\EncryptorInterface;
 use Magento\Framework\Exception\AuthorizationException;
 use Magento\Sales\Api\OrderRepositoryInterface;
 use Mollie\Payment\Model\Mollie;
 use Mollie\Payment\Service\Mollie\GetMollieStatusResultFactory;
 use Mollie\Payment\Service\Mollie\Order\AddResultMessage;
 use Mollie\Payment\Service\Mollie\Order\SuccessPageRedirect;
+use Mollie\Payment\Service\Order\OrderToken;
 use Mollie\Payment\Service\Order\RedirectOnError;
 
 class ProcessingWaitRedirect implements HttpGetActionInterface
@@ -28,7 +28,7 @@ class ProcessingWaitRedirect implements HttpGetActionInterface
         private readonly RequestInterface $request,
         private readonly ResponseInterface $response,
         private readonly OrderRepositoryInterface $orderRepository,
-        private readonly EncryptorInterface $encryptor,
+        private readonly OrderToken $orderToken,
         private readonly Mollie $mollieModel,
         private readonly GetMollieStatusResultFactory $getMollieStatusResultFactory,
         private readonly SuccessPageRedirect $successPageRedirect,
@@ -44,9 +44,7 @@ class ProcessingWaitRedirect implements HttpGetActionInterface
             throw new AuthorizationException(__('Invalid token'));
         }
 
-        // phpcs:ignore Magento2.Functions.DiscouragedFunction.Discouraged
-        $orderId = (int) $this->encryptor->decrypt(base64_decode($token));
-        $order = $this->orderRepository->get($orderId);
+        $order = $this->orderRepository->get($this->orderToken->getOrderId($token));
 
         $processResult = $this->mollieModel->processTransactionForOrder($order, 'success');
 

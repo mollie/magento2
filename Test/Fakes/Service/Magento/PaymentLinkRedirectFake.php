@@ -9,7 +9,6 @@ declare(strict_types=1);
 
 namespace Mollie\Payment\Test\Fakes\Service\Magento;
 
-use Magento\Framework\Encryption\EncryptorInterface;
 use Magento\Sales\Api\OrderRepositoryInterface;
 use Mollie\Payment\Service\Magento\PaymentLinkRedirect;
 use Mollie\Payment\Service\Magento\PaymentLinkRedirectResult;
@@ -17,6 +16,7 @@ use Mollie\Payment\Service\Magento\PaymentLinkRedirectResultFactory;
 use Mollie\Payment\Service\Mollie\Order\IsPaymentLinkExpired;
 use Mollie\Payment\Service\Mollie\ProcessTransaction;
 use Mollie\Payment\Service\Mollie\StartTransaction;
+use Mollie\Payment\Service\Order\OrderToken;
 
 class PaymentLinkRedirectFake extends PaymentLinkRedirect
 {
@@ -30,7 +30,7 @@ class PaymentLinkRedirectFake extends PaymentLinkRedirect
     private $result;
 
     public function __construct(
-        EncryptorInterface $encryptor,
+        OrderToken $orderToken,
         OrderRepositoryInterface $orderRepository,
         StartTransaction $startTransaction,
         PaymentLinkRedirectResultFactory $paymentLinkRedirectResultFactory,
@@ -38,7 +38,7 @@ class PaymentLinkRedirectFake extends PaymentLinkRedirect
         ProcessTransaction $processTransaction,
     ) {
         parent::__construct(
-            $encryptor,
+            $orderToken,
             $orderRepository,
             $startTransaction,
             $paymentLinkRedirectResultFactory,

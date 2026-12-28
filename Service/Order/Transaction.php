@@ -11,7 +11,6 @@ namespace Mollie\Payment\Service\Order;
 use InvalidArgumentException;
 use Magento\Framework\App\Config\ScopeConfigInterface;
 use Magento\Framework\App\Helper\Context;
-use Magento\Framework\Encryption\Encryptor;
 use Magento\Framework\UrlInterface;
 use Magento\Quote\Api\Data\CartInterface;
 use Magento\Sales\Api\Data\OrderInterface;
@@ -36,7 +35,7 @@ class Transaction
     public function __construct(
         private Config $config,
         Context $context,
-        private Encryptor $encryptor,
+        private OrderToken $orderToken,
         private ScopeConfigInterface $scopeConfig,
     )
     {
@@ -177,7 +176,7 @@ class Transaction
         }
 
         $orderIds = array_map(function (OrderInterface $order): string {
-            return 'orderId[]=' . base64_encode($this->encryptor->encrypt((string)$order->getId()));
+            return 'orderId[]=' . $this->orderToken->generate((int) $order->getId());
         }, $orders);
 
         if ($this->config->useWebhooks($storeId) == WebhookUrlOptions::CUSTOM_URL) {
@@ -198,7 +197,7 @@ class Transaction
             '{{order_id}}' => (string)$order->getId(),
             '{{increment_id}}' => (string)$order->getIncrementId(),
             '{{payment_token}}' => $paymentToken,
-            '{{order_hash}}' => base64_encode($this->encryptor->encrypt((string)$order->getId())),
+            '{{order_hash}}' => $this->orderToken->generate((int) $order->getId()),
             '{{base_url}}' => (string)$this->scopeConfig->getValue('web/unsecure/base_url', StoreScope::SCOPE_STORE, $storeId),
             '{{unsecure_base_url}}' => (string)$this->scopeConfig->getValue('web/unsecure/base_url', StoreScope::SCOPE_STORE, $storeId),
             '{{secure_base_url}}' => (string)$this->scopeConfig->getValue('web/secure/base_url', StoreScope::SCOPE_STORE, $storeId),

@@ -9,7 +9,6 @@ declare(strict_types=1);
 
 namespace Mollie\Payment\Service\Magento;
 
-use Magento\Framework\Encryption\EncryptorInterface;
 use Magento\Framework\Exception\NoSuchEntityException;
 use Magento\Framework\Exception\NotFoundException;
 use Magento\Sales\Api\Data\OrderInterface;
@@ -19,11 +18,12 @@ use Mollie\Payment\Exceptions\PaymentAborted;
 use Mollie\Payment\Service\Mollie\Order\IsPaymentLinkExpired;
 use Mollie\Payment\Service\Mollie\ProcessTransaction;
 use Mollie\Payment\Service\Mollie\StartTransaction;
+use Mollie\Payment\Service\Order\OrderToken;
 
 class PaymentLinkRedirect
 {
     public function __construct(
-        private EncryptorInterface $encryptor,
+        private OrderToken $orderToken,
         private OrderRepositoryInterface $orderRepository,
         private StartTransaction $startTransaction,
         private PaymentLinkRedirectResultFactory $paymentLinkRedirectResultFactory,
@@ -34,15 +34,8 @@ class PaymentLinkRedirect
 
     public function execute(string $orderId): PaymentLinkRedirectResult
     {
-        // @phpcs:ignore Magento2.Functions.DiscouragedFunction.Discouraged
-        $id = $this->encryptor->decrypt(base64_decode($orderId));
-
-        if (empty($id)) {
-            throw new NotFoundException(__('Order not found'));
-        }
-
         try {
-            $order = $this->orderRepository->get($id);
+            $order = $this->orderRepository->get($this->orderToken->getOrderId($orderId));
         } catch (NoSuchEntityException $exception) {
             throw new NotFoundException(__('Order not found'));
         }

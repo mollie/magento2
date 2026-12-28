@@ -10,7 +10,6 @@ namespace Mollie\Payment\Controller\Checkout;
 
 use Magento\Framework\App\Action\HttpGetActionInterface;
 use Magento\Framework\App\RequestInterface;
-use Magento\Framework\Encryption\EncryptorInterface;
 use Magento\Framework\Exception\AuthorizationException;
 use Magento\Framework\UrlInterface;
 use Magento\Framework\View\Element\Template;
@@ -19,6 +18,7 @@ use Magento\Sales\Api\Data\OrderInterface;
 use Magento\Sales\Api\OrderRepositoryInterface;
 use Magento\Store\Model\StoreManagerInterface;
 use Mollie\Payment\Api\PaymentTokenRepositoryInterface;
+use Mollie\Payment\Service\Order\OrderToken;
 use Mollie\Payment\Service\PaymentToken\Generate;
 
 class Pointofsale implements HttpGetActionInterface
@@ -29,7 +29,7 @@ class Pointofsale implements HttpGetActionInterface
         private StoreManagerInterface $storeManager,
         private UrlInterface $url,
         private OrderRepositoryInterface $orderRepository,
-        private EncryptorInterface $encryptor,
+        private OrderToken $orderToken,
         private PaymentTokenRepositoryInterface $paymentTokenRepository,
         private Generate $generatePaymentToken
     ) {}
@@ -41,9 +41,7 @@ class Pointofsale implements HttpGetActionInterface
             throw new AuthorizationException(__('Invalid token'));
         }
 
-        // phpcs:ignore Magento2.Functions.DiscouragedFunction.Discouraged
-        $id = $this->encryptor->decrypt(base64_decode($token));
-        $order = $this->orderRepository->get($id);
+        $order = $this->orderRepository->get($this->orderToken->getOrderId($token));
 
         $resultPage = $this->resultPageFactory->create();
         $resultPage->getConfig()->getTitle()->set(__('Please finish the payment on the terminal.'));

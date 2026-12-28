@@ -17,13 +17,13 @@ use Magento\Framework\App\Action\HttpGetActionInterface;
 use Magento\Framework\App\Action\HttpPostActionInterface;
 use Magento\Framework\Controller\Result\Json;
 use Magento\Framework\Controller\ResultFactory;
-use Magento\Framework\Encryption\EncryptorInterface;
 use Magento\Sales\Api\Data\OrderInterface;
 use Magento\Sales\Api\OrderRepositoryInterface;
 use Mollie\Payment\Helper\General as MollieHelper;
 use Mollie\Payment\Model\Mollie as MollieModel;
 use Mollie\Payment\Service\Magento\GetOrderIdsByTransactionId;
 use Mollie\Payment\Service\Mollie\ProcessTransaction;
+use Mollie\Payment\Service\Order\OrderToken;
 use Mollie\Payment\Service\OrderLockService;
 
 class Webhook extends Action implements HttpGetActionInterface, HttpPostActionInterface
@@ -39,7 +39,7 @@ class Webhook extends Action implements HttpGetActionInterface, HttpPostActionIn
         protected MollieModel $mollieModel,
         protected MollieHelper $mollieHelper,
         private OrderRepositoryInterface $orderRepository,
-        private EncryptorInterface $encryptor,
+        private OrderToken $orderToken,
         private OrderLockService $orderLockService,
         private ProcessTransaction $processTransaction,
         private GetOrderIdsByTransactionId $getOrderIdsByTransactionId,
@@ -139,9 +139,7 @@ class Webhook extends Action implements HttpGetActionInterface, HttpPostActionIn
         // Fallback to order ids from the URL.
         $orderIds = $this->getRequest()->getParam('orderId', []);
         foreach ($orderIds as $id) {
-            // phpcs:ignore Magento2.Functions.DiscouragedFunction.Discouraged
-            $id = $this->encryptor->decrypt(base64_decode($id));
-            $orders[] = $this->orderRepository->get($id);
+            $orders[] = $this->orderRepository->get($this->orderToken->getOrderId($id));
         }
 
         return $orders;

@@ -8,7 +8,6 @@ declare(strict_types=1);
 
 namespace Mollie\Payment\Service\Mollie\Order;
 
-use Magento\Framework\Encryption\EncryptorInterface;
 use Magento\Framework\Message\ManagerInterface;
 use Magento\Framework\UrlInterface;
 use Magento\Sales\Api\Data\OrderInterface;
@@ -19,12 +18,13 @@ use Mollie\Payment\Model\Methods\Directdebit;
 use Mollie\Payment\Model\Methods\Pointofsale;
 use Mollie\Payment\Model\Mollie;
 use Mollie\Payment\Service\Mollie\StartTransaction;
+use Mollie\Payment\Service\Order\OrderToken;
 
 class RedirectUrl
 {
     public function __construct(
         private Config $config,
-        private EncryptorInterface $encryptor,
+        private OrderToken $orderToken,
         private UrlInterface $url,
         private ManagerInterface $messageManager,
         private StartTransaction $startTransaction
@@ -49,7 +49,7 @@ class RedirectUrl
         if ($methodInstance instanceof Pointofsale && !$redirectUrl) {
             return $this->url->getUrl(
                 'mollie/checkout/pointofsale',
-                ['token' => base64_encode($this->encryptor->encrypt((string) $order->getId()))],
+                ['token' => $this->orderToken->generate((int) $order->getId())],
             );
         }
 
