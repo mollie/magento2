@@ -26,10 +26,15 @@ class PaymentWithRefundsFake extends Payment
         parent::__construct(new MollieApiClient());
     }
 
-    public function withRefund(string $id, float $amount, string $currency = 'EUR'): self
-    {
+    public function withRefund(
+        string $id,
+        float $amount,
+        string $currency = 'EUR',
+        ?string $createdAt = null,
+    ): self {
         $refund = new Refund($this->connector);
         $refund->id = $id;
+        $refund->createdAt = $createdAt;
         $refund->amount = new stdClass();
         $refund->amount->value = number_format($amount, 2, '.', '');
         $refund->amount->currency = $currency;
