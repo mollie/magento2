@@ -348,6 +348,7 @@
 "Redirect to checkout (shipping)","Ανακατεύθυνση στο ταμείο (αποστολή)"
 "Redirect user when redirect fails","Ανακατευθύνετε τον χρήστη όταν η ανακατεύθυνση αποτύχει"
 "Refund %1 of %2 was made outside Magento, possibly through the Mollie Dashboard. No credit memo was created.","Η επιστροφή χρημάτων %1 ποσού %2 πραγματοποιήθηκε εκτός Magento, πιθανώς μέσω του Mollie Dashboard. Δεν δημιουργήθηκε πιστωτικό σημείωμα."
+"Refund %1 of %2 was made outside Magento, possibly through the Mollie Dashboard, but a credit memo could not be created because Magento does not allow a credit memo for this order (state: %3). Please reconcile this refund manually.","Η επιστροφή χρημάτων %1 ποσού %2 πραγματοποιήθηκε εκτός Magento, πιθανώς μέσω του Mollie Dashboard, αλλά δεν ήταν δυνατή η δημιουργία πιστωτικού σημειώματος επειδή το Magento δεν επιτρέπει πιστωτικό σημείωμα για αυτήν την παραγγελία (κατάσταση: %3). Συμφωνήστε αυτήν την επιστροφή χρημάτων χειροκίνητα."
 "Refund for order %1","Επιστροφή χρημάτων για παραγγελία %1"
 "Reload","Ανανεώνω"
 "Remove saved card","Αφαίρεση αποθηκευμένης κάρτας"

@@ -348,6 +348,7 @@
 "Redirect to checkout (shipping)","Átirányítás a pénztárhoz (szállítás)"
 "Redirect user when redirect fails","Irányítsa át a felhasználót, ha az átirányítás sikertelen"
 "Refund %1 of %2 was made outside Magento, possibly through the Mollie Dashboard. No credit memo was created.","A(z) %1 visszatérítés (%2) a Magentón kívül történt, valószínűleg a Mollie irányítópulton keresztül. Nem jött létre jóváírás."
+"Refund %1 of %2 was made outside Magento, possibly through the Mollie Dashboard, but a credit memo could not be created because Magento does not allow a credit memo for this order (state: %3). Please reconcile this refund manually.","A(z) %1 visszatérítés (%2) a Magentón kívül történt, valószínűleg a Mollie Dashboardon keresztül, de jóváírást nem lehetett létrehozni, mert a Magento nem engedélyez jóváírást ehhez a rendeléshez (állapot: %3). Kérjük, egyeztesse ezt a visszatérítést manuálisan."
 "Refund for order %1","Visszatérítés a(z) %1 rendeléshez"
 "Reload","Újratöltés"
 "Remove saved card","Mentett kártya törlése"

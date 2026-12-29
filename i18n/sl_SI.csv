@@ -348,6 +348,7 @@
 "Redirect to checkout (shipping)","Preusmeri na blagajno (pošiljanje)"
 "Redirect user when redirect fails","Preusmerite uporabnika, ko preusmeritev ne uspe"
 "Refund %1 of %2 was made outside Magento, possibly through the Mollie Dashboard. No credit memo was created.","Vračilo %1 v znesku %2 je bilo izvedeno zunaj Magento, verjetno prek nadzorne plošče Mollie. Dobropis ni bil ustvarjen."
+"Refund %1 of %2 was made outside Magento, possibly through the Mollie Dashboard, but a credit memo could not be created because Magento does not allow a credit memo for this order (state: %3). Please reconcile this refund manually.","Vračilo %1 v znesku %2 je bilo izvedeno zunaj Magenta, verjetno prek nadzorne plošče Mollie, vendar dobropisa ni bilo mogoče ustvariti, ker Magento za to naročilo ne dovoli dobropisa (stanje: %3). To vračilo uskladite ročno."
 "Refund for order %1","Vračilo za naročilo %1"
 "Reload","Ponovno naloži"
 "Remove saved card","Odstrani shranjeno kartico"

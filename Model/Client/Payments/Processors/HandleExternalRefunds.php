@@ -17,6 +17,7 @@ use Magento\Sales\Api\TransactionRepositoryInterface;
 use Mollie\Api\Resources\Payment;
 use Mollie\Api\Resources\Refund;
 use Mollie\Payment\Config;
+use Mollie\Payment\Logger\MollieLogger;
 use Mollie\Payment\Model\Client\PaymentProcessorInterface;
 use Mollie\Payment\Model\Client\ProcessTransactionResponse;
 use Mollie\Payment\Service\Mollie\Order\CreateCreditmemoFromRefund;
@@ -32,6 +33,7 @@ class HandleExternalRefunds implements PaymentProcessorInterface
         private readonly Config $config,
         private readonly OrderCommentHistory $orderCommentHistory,
         private readonly OrderStatusHistoryRepositoryInterface $orderStatusHistoryRepository,
+        private readonly MollieLogger $logger,
     ) {}
 
     public function process(
@@ -55,9 +57,12 @@ class HandleExternalRefunds implements PaymentProcessorInterface
         $invoices = $magentoOrder->getInvoiceCollection();
         /** @var InvoiceInterface $invoice */
         $invoice = $invoices->getFirstItem();
-        foreach ($unprocessedRefunds as $refund) {
-            $this->createCreditmemoFromRefund->execute($magentoOrder, $invoice, $refund);
-        }
+        $failedRefunds = array_filter(
+            $unprocessedRefunds,
+            fn (Refund $refund): bool => !$this->createCreditmemoFromRefund->execute($magentoOrder, $invoice, $refund),
+        );
+
+        $this->addCommentsForFailedRefunds($magentoOrder, $failedRefunds);
 
         return $response;
     }
@@ -92,6 +97,42 @@ class HandleExternalRefunds implements PaymentProcessorInterface
                     'Refund %1 of %2 was made outside Magento, possibly through the Mollie Dashboard. No credit memo was created.',
                     $refund->id,
                     $order->getOrderCurrency()->formatTxt($refund->amount->value),
+                ),
+            );
+        }
+    }
+
+    /**
+     * Magento refuses to create a credit memo when the order can't be refunded anymore, for example
+     * when it is closed. Record this so the merchant knows the refund needs to be reconciled manually.
+     *
+     * @param Refund[] $refunds
+     */
+    private function addCommentsForFailedRefunds(OrderInterface $order, array $refunds): void
+    {
+        $newRefunds = array_filter(
+            $refunds,
+            fn (Refund $refund): bool => !$this->isRefundInOrderHistory($order, $refund),
+        );
+
+        foreach ($newRefunds as $refund) {
+            // Always log this, regardless of debug mode, as the merchant needs to act on it.
+            $this->logger->addErrorLog('external_refund', [
+                'message' => 'Unable to create a credit memo for an external refund, manual reconciliation required',
+                'order' => $order->getIncrementId(),
+                'order_state' => $order->getState(),
+                'refund_id' => $refund->id,
+                'amount' => $refund->amount->value,
+                'currency' => $refund->amount->currency,
+            ]);
+
+            $this->orderCommentHistory->add(
+                $order,
+                __(
+                    'Refund %1 of %2 was made outside Magento, possibly through the Mollie Dashboard, but a credit memo could not be created because Magento does not allow a credit memo for this order (state: %3). Please reconcile this refund manually.',
+                    $refund->id,
+                    $order->getOrderCurrency()->formatTxt($refund->amount->value),
+                    $order->getState(),
                 ),
             );
         }

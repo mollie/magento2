@@ -348,6 +348,7 @@
 "Redirect to checkout (shipping)","Redirecionar para a finalização da compra (envio)"
 "Redirect user when redirect fails","Redirecionar o utilizador quando o redirecionamento falhar"
 "Refund %1 of %2 was made outside Magento, possibly through the Mollie Dashboard. No credit memo was created.","O reembolso %1 de %2 foi efetuado fora do Magento, possivelmente através do painel Mollie. Não foi criada nenhuma nota de crédito."
+"Refund %1 of %2 was made outside Magento, possibly through the Mollie Dashboard, but a credit memo could not be created because Magento does not allow a credit memo for this order (state: %3). Please reconcile this refund manually.","O reembolso %1 de %2 foi efetuado fora do Magento, possivelmente através do Painel da Mollie, mas não foi possível criar uma nota de crédito porque o Magento não permite uma nota de crédito para esta encomenda (estado: %3). Reconcilie este reembolso manualmente."
 "Refund for order %1","Reembolso da encomenda %1"
 "Reload","Carregar novamente"
 "Remove saved card","Remover cartão guardado"

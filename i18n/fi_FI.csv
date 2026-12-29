@@ -348,6 +348,7 @@
 "Redirect to checkout (shipping)","Ohjaa kassalle (toimitus)"
 "Redirect user when redirect fails","Uudelleenohjaa käyttäjä, kun ohjaus epäonnistuu"
 "Refund %1 of %2 was made outside Magento, possibly through the Mollie Dashboard. No credit memo was created.","Hyvitys %1, summa %2, tehtiin Magenton ulkopuolella, mahdollisesti Mollie-hallintapaneelin kautta. Hyvityslaskua ei luotu."
+"Refund %1 of %2 was made outside Magento, possibly through the Mollie Dashboard, but a credit memo could not be created because Magento does not allow a credit memo for this order (state: %3). Please reconcile this refund manually.","Hyvitys %1 summalla %2 tehtiin Magenton ulkopuolella, mahdollisesti Mollie Dashboardin kautta, mutta hyvityslaskua ei voitu luoda, koska Magento ei salli hyvityslaskua tälle tilaukselle (tila: %3). Täsmäytä tämä hyvitys manuaalisesti."
 "Refund for order %1","Hyvitys tilaukselle %1"
 "Reload","Lataa uudelleen"
 "Remove saved card","Poista tallennettu kortti"

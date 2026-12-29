@@ -348,6 +348,7 @@
 "Redirect to checkout (shipping)","Doorsturen naar afrekenen (verzending)"
 "Redirect user when redirect fails","Gebruiker doorsturen wanneer doorsturen mislukt"
 "Refund %1 of %2 was made outside Magento, possibly through the Mollie Dashboard. No credit memo was created.","Terugbetaling %1 van %2 is buiten Magento aangemaakt, mogelijk via het Mollie Dashboard. Er is geen creditnota aangemaakt."
+"Refund %1 of %2 was made outside Magento, possibly through the Mollie Dashboard, but a credit memo could not be created because Magento does not allow a credit memo for this order (state: %3). Please reconcile this refund manually.","Terugbetaling %1 van %2 is buiten Magento gedaan, mogelijk via het Mollie Dashboard, maar er kon geen creditnota worden aangemaakt omdat Magento geen creditnota toestaat voor deze bestelling (status: %3). Verwerk deze terugbetaling handmatig."
 "Refund for order %1","Terugbetaling voor bestelling %1"
 "Reload","Herladen"
 "Remove saved card","Opgeslagen kaart verwijderen"
