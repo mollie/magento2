@@ -15,7 +15,6 @@ use Magento\Framework\App\Action\Action;
 use Magento\Framework\App\Action\Context;
 use Magento\Framework\App\Action\HttpGetActionInterface;
 use Magento\Framework\App\ResponseInterface;
-use Magento\Framework\Encryption\EncryptorInterface;
 use Magento\Framework\Exception\AuthorizationException;
 use Magento\Framework\Exception\NoSuchEntityException;
 use Magento\Payment\Helper\Data;
@@ -28,6 +27,7 @@ use Mollie\Payment\Service\Mollie\Order\AddResultMessage;
 use Mollie\Payment\Service\Mollie\Order\SuccessPageRedirect;
 use Mollie\Payment\Service\Mollie\ProcessTransaction;
 use Mollie\Payment\Service\Mollie\ValidateProcessRequest;
+use Mollie\Payment\Service\Order\OrderToken;
 use Mollie\Payment\Service\Order\RedirectOnError;
 
 class Process extends Action implements HttpGetActionInterface
@@ -44,7 +44,7 @@ class Process extends Action implements HttpGetActionInterface
         private ProcessTransaction $processTransaction,
         private SuccessPageRedirect $successPageRedirect,
         private AddResultMessage $addResultMessage,
-        private EncryptorInterface $encryptor,
+        private OrderToken $orderToken,
         private PaymentMethodMessages $paymentMethodMessages,
     ) {
         parent::__construct($context);
@@ -102,8 +102,7 @@ class Process extends Action implements HttpGetActionInterface
         }
 
         if ($result->isAwaitingConfirmation()) {
-            // phpcs:ignore Magento2.Functions.DiscouragedFunction.Discouraged
-            $token = base64_encode($this->encryptor->encrypt((string) $order->getId()));
+            $token = $this->orderToken->generate((int) $order->getId());
 
             return $this->_redirect('mollie/checkout/processingwait', ['token' => $token]);
         }

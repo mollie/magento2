@@ -11,13 +11,13 @@ namespace Mollie\Payment\Controller\Checkout;
 
 use Magento\Framework\App\Action\HttpGetActionInterface;
 use Magento\Framework\App\RequestInterface;
-use Magento\Framework\Encryption\EncryptorInterface;
 use Magento\Framework\Exception\AuthorizationException;
 use Magento\Framework\UrlInterface;
 use Magento\Framework\View\Element\Template;
 use Magento\Framework\View\Result\PageFactory;
 use Magento\Sales\Api\OrderRepositoryInterface;
 use Magento\Store\Model\StoreManagerInterface;
+use Mollie\Payment\Service\Order\OrderToken;
 
 class ProcessingWait implements HttpGetActionInterface
 {
@@ -27,7 +27,7 @@ class ProcessingWait implements HttpGetActionInterface
         private readonly StoreManagerInterface $storeManager,
         private readonly UrlInterface $url,
         private readonly OrderRepositoryInterface $orderRepository,
-        private readonly EncryptorInterface $encryptor,
+        private readonly OrderToken $orderToken,
     ) {}
 
     public function execute()
@@ -37,8 +37,7 @@ class ProcessingWait implements HttpGetActionInterface
             throw new AuthorizationException(__('Invalid token'));
         }
 
-        // phpcs:ignore Magento2.Functions.DiscouragedFunction.Discouraged
-        $this->orderRepository->get((int) $this->encryptor->decrypt(base64_decode($token)));
+        $this->orderRepository->get($this->orderToken->getOrderId($token));
 
         $resultPage = $this->resultPageFactory->create();
         $resultPage->getConfig()->getTitle()->set(__('Confirming your payment'));

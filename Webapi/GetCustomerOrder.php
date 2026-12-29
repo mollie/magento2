@@ -9,7 +9,6 @@ declare(strict_types=1);
 namespace Mollie\Payment\Webapi;
 
 use Exception;
-use Magento\Framework\Encryption\Encryptor;
 use Magento\Framework\Exception\NotFoundException;
 use Magento\Sales\Api\Data\OrderInterface;
 use Magento\Sales\Api\OrderRepositoryInterface;
@@ -17,11 +16,12 @@ use Mollie\Payment\Api\PaymentTokenRepositoryInterface;
 use Mollie\Payment\Api\Webapi\GetCustomerOrderInterface;
 use Mollie\Payment\Service\Mollie\GetMollieStatus;
 use Mollie\Payment\Service\Mollie\GetMollieStatusResult;
+use Mollie\Payment\Service\Order\OrderToken;
 
 class GetCustomerOrder implements GetCustomerOrderInterface
 {
     public function __construct(
-        readonly private Encryptor $encryptor,
+        readonly private OrderToken $orderToken,
         readonly private OrderRepositoryInterface $orderRepository,
         readonly private GetMollieStatus $getMollieStatus,
         readonly private PaymentTokenRepositoryInterface $paymentTokenRepository,
@@ -35,11 +35,7 @@ class GetCustomerOrder implements GetCustomerOrderInterface
      */
     public function byHash(string $hash): array
     {
-        // phpcs:ignore Magento2.Functions.DiscouragedFunction.Discouraged
-        $decodedHash = base64_decode($hash);
-
-        $orderId = $this->encryptor->decrypt($decodedHash);
-        $order = $this->orderRepository->get($orderId);
+        $order = $this->orderRepository->get($this->orderToken->getOrderId($hash));
 
         return $this->outputOrder($order);
     }

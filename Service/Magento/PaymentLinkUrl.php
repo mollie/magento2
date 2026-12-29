@@ -9,15 +9,15 @@ declare(strict_types=1);
 
 namespace Mollie\Payment\Service\Magento;
 
-use Magento\Framework\Encryption\EncryptorInterface;
 use Magento\Framework\UrlInterface;
 use Magento\Sales\Api\OrderRepositoryInterface;
 use Mollie\Payment\Config;
+use Mollie\Payment\Service\Order\OrderToken;
 
 class PaymentLinkUrl
 {
     public function __construct(
-        private EncryptorInterface $encryptor,
+        private OrderToken $orderToken,
         private UrlInterface $urlBuilder,
         private OrderRepositoryInterface $orderRepository,
         private Config $config,
@@ -27,14 +27,14 @@ class PaymentLinkUrl
     public function execute(int $orderId): string
     {
         $order = $this->orderRepository->get($orderId);
-        $orderId = base64_encode($this->encryptor->encrypt((string) $orderId));
+        $token = $this->orderToken->generate($orderId);
         $storeId = storeId($order->getStoreId());
         if ($this->config->useCustomPaymentLinkUrl($storeId)) {
-            return $this->generateCustomUrl($orderId, $storeId);
+            return $this->generateCustomUrl($token, $storeId);
         }
 
         return $this->urlBuilder->getUrl('mollie/checkout/paymentlink', [
-            'order' => $orderId,
+            'order' => $token,
             '_scope' => $storeId,
         ]);
     }
