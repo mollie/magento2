@@ -54,7 +54,7 @@ class MollieCustomer extends AbstractExtensibleObject implements MollieCustomerI
 
     /**
      * Get customer_id
-     * @return int|null
+     * @return string|null
      */
     public function getMollieCustomerId()
     {
@@ -63,7 +63,7 @@ class MollieCustomer extends AbstractExtensibleObject implements MollieCustomerI
 
     /**
      * Set customer_id
-     * @param int $mollieCustomerId
+     * @param string $mollieCustomerId
      * @return MollieCustomerInterface
      */
     public function setMollieCustomerId($mollieCustomerId)

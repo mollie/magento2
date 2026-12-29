@@ -51,7 +51,7 @@ interface MollieCustomerInterface extends ExtensibleDataInterface
 
     /**
      * Set mollie_customer_id
-     * @param int $mollieMollieCustomerId
+     * @param string $mollieMollieCustomerId
      * @return \Mollie\Payment\Api\Data\MollieCustomerInterface
      */
     public function setMollieCustomerId($mollieMollieCustomerId);
