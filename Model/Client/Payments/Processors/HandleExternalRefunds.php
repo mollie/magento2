@@ -71,7 +71,8 @@ class HandleExternalRefunds implements PaymentProcessorInterface
 
         return array_values(array_filter(
             iterator_to_array($molliePayment->refunds()),
-            fn (Refund $refund): bool => !in_array($refund->id, $transactions, true),
+            // Only completed refunds: Mollie calls the webhook again when a refund reaches the refunded status.
+            fn (Refund $refund): bool => $refund->isTransferred() && !in_array($refund->id, $transactions, true),
         ));
     }
 
