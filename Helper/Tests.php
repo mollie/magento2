@@ -12,7 +12,7 @@ use Exception;
 use Magento\Framework\App\Helper\AbstractHelper;
 use Magento\Framework\App\Helper\Context;
 use Mollie\Api\Exceptions\ApiException;
-use Mollie\Api\Types\MethodQuery;
+use Mollie\Payment\Service\Mollie\Wallets;
 use Mollie\Payment\Service\Mollie\MollieApiClient;
 
 /**
@@ -49,7 +49,7 @@ class Tests extends AbstractHelper
                     $availableMethods = [];
                     $mollieApi = $this->mollieApiClient->loadByApiKey($testKey);
                     $methods = $mollieApi->methods->allEnabled([
-                        'includeWallets' => MethodQuery::WALLETS,
+                        'includeWallets' => Wallets::SUPPORTED,
                     ]);
 
                     foreach ($methods as $apiMethod) {
@@ -89,7 +89,7 @@ class Tests extends AbstractHelper
                     $availableMethods = [];
                     $mollieApi = $this->mollieApiClient->loadByApiKey($liveKey);
                     $methods = $mollieApi->methods->allEnabled([
-                        'includeWallets' => MethodQuery::WALLETS,
+                        'includeWallets' => Wallets::SUPPORTED,
                     ]);
 
                     foreach ($methods as $apiMethod) {

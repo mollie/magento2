@@ -10,6 +10,7 @@ namespace Mollie\Payment\Test\Integration\Model;
 
 use Magento\Quote\Api\Data\CartInterface;
 use Magento\Quote\Model\Quote;
+use Mollie\Api\Fake\FakeResponseLoader;
 use Mollie\Api\Fake\MockResponse;
 use Mollie\Api\Http\Data\Money;
 use Mollie\Api\Http\PendingRequest;
@@ -192,6 +193,53 @@ class MollieConfigProviderTest extends IntegrationTestCase
         });
     }
 
+    public function testAsksTheMethodsApiForTheVippsAndMobilepayWallets(): void
+    {
+        $client = MollieApiClient::fake([
+            GetEnabledMethodsRequest::class => MockResponse::ok('method-list'),
+        ]);
+        $this->useMollieApiClient($client);
+
+        /** @var MollieConfigProvider $instance */
+        $instance = $this->objectManager->create(MollieConfigProvider::class);
+        $instance->getActiveMethods($this->cartInCurrency('NOK'));
+
+        $client->assertSent(function (PendingRequest $request): bool {
+            return $request->getRequest()->query()->all()['includeWallets'] === 'applepay,googlepay,vipps,mobilepay';
+        });
+    }
+
+    public static function vippsCurrencies(): array
+    {
+        return [
+            'norwegian krone is supported' => ['NOK', true],
+            'euro is supported' => ['EUR', true],
+            'swiss franc is not supported' => ['CHF', false],
+            'polish zloty is not supported' => ['PLN', false],
+        ];
+    }
+
+    /**
+     * @dataProvider vippsCurrencies
+     */
+    #[DataProvider('vippsCurrencies')]
+    public function testOnlyKeepsVippsForTheCurrenciesItSupports(string $currency, bool $isExpected): void
+    {
+        $this->useMollieApiClient(MollieApiClient::fake([
+            GetEnabledMethodsRequest::class => MockResponse::ok(str_replace(
+                '"creditcard"',
+                '"vipps"',
+                FakeResponseLoader::load('method-list'),
+            )),
+        ]));
+
+        /** @var MollieConfigProvider $instance */
+        $instance = $this->objectManager->create(MollieConfigProvider::class);
+        $result = $instance->getActiveMethods($this->cartInCurrency($currency));
+
+        $this->assertSame($isExpected, array_key_exists('mollie_methods_vipps', $result));
+    }
+
     public function testWhenNoActiveMethodsAvailableTheResultIsAnEmptyArray(): void
     {
         $client = MollieApiClient::fake([
@@ -209,5 +257,24 @@ class MollieConfigProviderTest extends IntegrationTestCase
 
         $this->assertTrue(is_array($result), 'We expect an array');
         $this->assertCount(0, $result);
+    }
+
+    private function useMollieApiClient(MollieApiClient $client): void
+    {
+        $this->loadFakeMollieApiClient()->setInstance($client);
+    }
+
+    private function cartInCurrency(string $currency): Quote
+    {
+        /** @var Quote $cart */
+        $cart = $this->objectManager->create(CartInterface::class);
+        $cart->setStoreId(1);
+        $cart->setBaseCurrencyCode($currency);
+        $cart->setBaseGrandTotal(34.00);
+        $cart->setQuoteCurrencyCode($currency);
+        $cart->setGrandTotal(34.00);
+        $cart->getBillingAddress()->setCountryId('NO');
+
+        return $cart;
     }
 }

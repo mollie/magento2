@@ -41,6 +41,9 @@ class TestsTest extends IntegrationTestCase
         $instance = $this->objectManager->create(Tests::class);
         $instance->getMethods('test_dummyapikeythatisvalidandislongenough', 'live_dummyapikeythatisvalidandislongenough');
 
-        $this->assertEquals(['applepay,googlepay', 'applepay,googlepay'], $requestedWallets);
+        $this->assertEquals([
+            'applepay,googlepay,vipps,mobilepay',
+            'applepay,googlepay,vipps,mobilepay',
+        ], $requestedWallets);
     }
 }
