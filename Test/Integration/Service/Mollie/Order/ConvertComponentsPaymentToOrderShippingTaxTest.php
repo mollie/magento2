@@ -115,6 +115,76 @@ class ConvertComponentsPaymentToOrderShippingTaxTest extends IntegrationTestCase
         $this->assertOrderMatchesWhatTheCustomerPaid($baseCart, $order);
     }
 
+    /**
+     * @magentoDataFixture createNetherlandsShippingTaxRule
+     * @magentoDataFixture Magento/Checkout/_files/quote_with_address_and_shipping_method_saved.php
+     * @magentoConfigFixture current_store tax/classes/shipping_tax_class 2
+     * @magentoConfigFixture current_store shipping/origin/country_id NL
+     * @magentoConfigFixture current_store tax/defaults/country NL
+     * @magentoConfigFixture current_store tax/calculation/shipping_includes_tax 0
+     * @magentoConfigFixture current_store carriers/flatrate/type O
+     * @magentoConfigFixture current_store carriers/flatrate/price 7.95
+     */
+    public function testDoesNotAddTaxAgainWhenMollieChargedAReferencedShippingOption(): void
+    {
+        $baseCart = $this->givenADutchCart();
+
+        $order = $this->convert($baseCart, $this->buildPaymentWithReferencedShippingLine());
+
+        $this->assertOrderMatchesWhatTheCustomerPaid($baseCart, $order);
+    }
+
+    /**
+     * @magentoDataFixture createNetherlandsShippingTaxRule
+     * @magentoDataFixture Magento/Checkout/_files/quote_with_address_and_shipping_method_saved.php
+     * @magentoConfigFixture current_store tax/classes/shipping_tax_class 2
+     * @magentoConfigFixture current_store shipping/origin/country_id NL
+     * @magentoConfigFixture current_store tax/defaults/country NL
+     * @magentoConfigFixture current_store tax/calculation/shipping_includes_tax 1
+     * @magentoConfigFixture current_store carriers/flatrate/type O
+     * @magentoConfigFixture current_store carriers/flatrate/price 9.54
+     */
+    public function testKeepsTheShippingAmountForAReferencedShippingOptionWhenPricesIncludeTax(): void
+    {
+        $baseCart = $this->givenADutchCart();
+
+        $order = $this->convert($baseCart, $this->buildPaymentWithReferencedShippingLine());
+
+        $this->assertOrderMatchesWhatTheCustomerPaid($baseCart, $order);
+    }
+
+    /**
+     * @magentoDataFixture createNetherlandsShippingTaxRule
+     * @magentoDataFixture Magento/Checkout/_files/quote_with_address_and_shipping_method_saved.php
+     * @magentoConfigFixture current_store tax/classes/shipping_tax_class 2
+     * @magentoConfigFixture current_store shipping/origin/country_id NL
+     * @magentoConfigFixture current_store tax/defaults/country NL
+     * @magentoConfigFixture current_store tax/calculation/shipping_includes_tax 0
+     * @magentoConfigFixture current_store carriers/flatrate/type O
+     * @magentoConfigFixture current_store carriers/flatrate/price 6.00
+     */
+    public function testChargesWhatMollieChargedWhenTheReferencedRateChangedSince(): void
+    {
+        $baseCart = $this->givenADutchCart('7.20');
+
+        $order = $this->convert($baseCart, $this->buildPaymentWithReferencedShippingLine());
+
+        $this->assertEqualsWithDelta(
+            (float)self::SHIPPING_INCL_TAX,
+            (float)$order->getShippingInclTax(),
+            self::AMOUNT_DELTA,
+        );
+        $this->assertEqualsWithDelta(self::SHIPPING_EXCL_TAX, (float)$order->getShippingAmount(), self::AMOUNT_DELTA);
+        $this->assertEqualsWithDelta(
+            (float)$baseCart->getGrandTotal()
+                - (float)$baseCart->getShippingAddress()->getShippingInclTax()
+                + (float)self::SHIPPING_INCL_TAX,
+            (float)$order->getGrandTotal(),
+            self::AMOUNT_DELTA,
+            'Mollie charged the shipping price of the session, a different order total leaves the order in pending payment',
+        );
+    }
+
     private function assertOrderMatchesWhatTheCustomerPaid(CartInterface $baseCart, OrderInterface $order): void
     {
         $this->assertEqualsWithDelta(
@@ -132,7 +202,7 @@ class ConvertComponentsPaymentToOrderShippingTaxTest extends IntegrationTestCase
         );
     }
 
-    private function givenADutchCart(): CartInterface
+    private function givenADutchCart(string $expectedShippingInclTax = self::SHIPPING_INCL_TAX): CartInterface
     {
         $cart = $this->objectManager->get(GetQuoteByReservedOrderId::class)->execute('test_order_1');
         $cart->getShippingAddress()
@@ -145,10 +215,10 @@ class ConvertComponentsPaymentToOrderShippingTaxTest extends IntegrationTestCase
         $this->objectManager->get(CartRepositoryInterface::class)->save($cart);
 
         $this->assertEqualsWithDelta(
-            (float)self::SHIPPING_INCL_TAX,
+            (float)$expectedShippingInclTax,
             (float)$cart->getShippingAddress()->getShippingInclTax(),
             self::AMOUNT_DELTA,
-            'The base cart must have the shipping that Mollie charged for this test to be useful',
+            'The base cart must have the expected shipping for this test to be useful',
         );
 
         return $cart;
@@ -165,6 +235,18 @@ class ConvertComponentsPaymentToOrderShippingTaxTest extends IntegrationTestCase
                 sprintf('%.2f', self::TAX_RATE_PERCENTAGE),
                 sprintf('%.2f', self::SHIPPING_TAX),
             ),
+        ];
+
+        return $payment;
+    }
+
+    private function buildPaymentWithReferencedShippingLine(): Payment
+    {
+        $builder = $this->objectManager->get(ExpressPaymentBuilder::class);
+        $payment = $builder->build('tr_expressshippingreference');
+        $payment->lines = [
+            $builder->productLine(),
+            $builder->shippingLine(self::SHIPPING_INCL_TAX, 'flatrate_flatrate'),
         ];
 
         return $payment;
